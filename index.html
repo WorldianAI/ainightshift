@@ -3,189 +3,370 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Night Shift — scoreboard of AI science (beta)</title>
+<title>AI Night Shift — live scores from the edge of knowledge</title>
+<meta name="description" content="Live scores from the edge of knowledge: open problems solved by AI, who solved them, and how each result was checked.">
+<meta property="og:title" content="AI Night Shift">
+<meta property="og:description" content="Live scores from the edge of knowledge. Open problems solved by AI, and how each result was checked.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#031413;--panel:#072120;--line:#12403C;--ink:#E4F1EE;--mute:#8DB3AD;--soft:#B5D3CE;--teal:#4FD1C5;--gold:#E8B04B;--red:#E07A5F;--dim:#3E9088}
+:root{--bg:#031413;--panel:#072120;--panel2:#0A2927;--line:#12403C;--ink:#E4F1EE;--mute:#8DB3AD;--soft:#B5D3CE;--teal:#4FD1C5;--gold:#E8B04B;--dim:#3E9088;--red:#E07A5F;--blue:#9DB8F0}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Space Mono',ui-monospace,monospace;font-size:15px;line-height:1.6}
-a{color:var(--teal)}a:hover{color:var(--ink)}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--teal);text-decoration:none}a:hover{color:var(--ink);text-decoration:underline}
 .px{image-rendering:pixelated;shape-rendering:crispEdges}
-.vt{font-family:'VT323',monospace;letter-spacing:1px}
-.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
-header{border-bottom:2px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
-nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:12px 0}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
-.brand b{font-family:'VT323';font-size:30px;font-weight:400;letter-spacing:2px;line-height:1}
-.brand small{display:block;font-family:'VT323';font-size:18px;color:var(--mute);line-height:1}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.tab{font-family:'VT323';font-size:23px;background:none;border:2px solid transparent;color:var(--ink);padding:2px 12px;cursor:pointer;min-height:40px}
-.tab[aria-selected=true]{border-color:var(--teal);color:var(--teal)}
-.lang{display:flex;border:2px solid var(--line);margin-left:8px}
-.lang button{font-family:'VT323';font-size:21px;background:none;color:var(--mute);border:0;padding:2px 10px;cursor:pointer;min-height:36px}
-.lang button[aria-pressed=true]{background:var(--teal);color:var(--bg)}
-.beta{font-family:'VT323';font-size:18px;color:var(--bg);background:var(--gold);padding:0 6px;margin-left:6px}
-section.page{display:none;padding:34px 0 60px}section.page.on{display:block}
-h1,h2,h3{font-family:'VT323';font-weight:400;letter-spacing:1px;margin:0}
-h1{font-size:64px;line-height:.95}h2{font-size:38px;margin:44px 0 14px}h3{font-size:27px}
-.kicker{font-family:'VT323';font-size:21px;color:var(--gold);letter-spacing:2px}
-.lede{color:var(--soft);max-width:760px;margin:14px 0 0}
-.grid{display:grid;gap:18px}
-.g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.g2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
-.card{background:var(--panel);border:2px solid var(--line);padding:18px 20px;box-shadow:4px 4px 0 #000}
-.stat .n{font-family:'VT323';font-size:56px;line-height:1;color:var(--ink)}
-.stat .l{color:var(--mute);font-size:13px}
-.story{border-left:6px solid var(--gold)}
-.story h3{color:var(--ink);margin-bottom:6px}
-.story p{margin:6px 0 0;color:var(--soft);font-size:14px}
-.src{font-size:12px;color:var(--mute);margin-top:10px}
-.pill{display:inline-block;font-family:'VT323';font-size:17px;padding:0 7px;border:2px solid var(--line);color:var(--soft);margin-right:4px;white-space:nowrap}
-.pill.mc{border-color:var(--teal);color:var(--teal)}.pill.pub{border-color:var(--gold);color:var(--gold)}.pill.cl{border-color:var(--dim);color:var(--mute)}.pill.rv{border-color:#9DB8F0;color:#9DB8F0}.pill.fl{border-color:var(--red);color:var(--red)}
+.d{font-family:'VT323',monospace;font-weight:400;letter-spacing:.5px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+/* nav */
+header{position:sticky;top:0;z-index:10;background:rgba(3,20,19,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;justify-content:space-between;gap:18px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.brand:hover{text-decoration:none}
+.brand b{font-family:'VT323';font-weight:400;font-size:28px;letter-spacing:2px;line-height:1}
+.brand small{display:block;font-size:12px;color:var(--mute);line-height:1.2;margin-top:2px}
+.menu{display:flex;align-items:center;gap:4px}
+.menu a{font-size:14px;color:var(--soft);padding:8px 12px;border-radius:6px}
+.menu a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+.menu a[aria-current=page]{color:var(--ink);background:var(--panel)}
+.lang{display:flex;margin-left:10px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.lang button{font:inherit;font-size:13px;background:none;color:var(--mute);border:0;padding:6px 10px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--teal);color:var(--bg);font-weight:600}
+.beta{font-family:'VT323';font-size:16px;color:var(--bg);background:var(--gold);padding:0 5px;margin-left:4px;position:relative;top:-6px}
+/* pages */
+.page{display:none}.page.on{display:block}
+section{padding:72px 0 0}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
+h2.sec{font-family:'VT323';font-weight:400;font-size:44px;letter-spacing:.5px;line-height:1}
+.sub{color:var(--mute);margin:8px 0 28px;max-width:640px}
+.kicker{font-family:'VT323';font-size:20px;letter-spacing:2px;color:var(--gold)}
+.row{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.more{font-size:14px;white-space:nowrap}
+/* hero */
+.hero{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;align-items:center;padding:56px 0 40px}
+.big{font-family:'VT323';font-size:150px;line-height:.85;color:var(--ink);margin:18px 0 10px}
+.big-l{font-size:20px;line-height:1.45;color:var(--soft);max-width:470px}
+.big-l b{color:var(--ink);font-weight:600}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:18px}
+.dot{width:8px;height:8px;background:#5BE38A;box-shadow:0 0 0 0 rgba(91,227,138,.6);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(91,227,138,.55)}70%{box-shadow:0 0 0 8px rgba(91,227,138,0)}100%{box-shadow:0 0 0 0 rgba(91,227,138,0)}}
+.ctas{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+.btn{font-family:'VT323';font-size:22px;letter-spacing:1px;padding:8px 18px;border:2px solid #000;box-shadow:4px 4px 0 #000;transition:transform .08s,box-shadow .08s;display:inline-block}
+.btn:hover{text-decoration:none;transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+.btn.p{background:var(--gold);color:var(--bg)}.btn.s{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.scene{border:2px solid var(--line);box-shadow:6px 6px 0 #000;position:relative;overflow:hidden;background:#031413}
+.scene svg{display:block;width:100%;height:auto}
+.tw{animation:tw 3s steps(2) infinite}
+@keyframes tw{50%{opacity:.15}}
+.nova{animation:nova 6s infinite}
+@keyframes nova{0%,70%{opacity:0}75%{opacity:1}100%{opacity:0}}
+/* ticker */
+.ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel);overflow:hidden;white-space:nowrap}
+.track{display:inline-flex;gap:44px;padding:12px 0;animation:scroll 70s linear infinite}
+.ticker:hover .track{animation-play-state:paused}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ti{font-size:14px;color:var(--soft)}
+.ti .t{font-family:'VT323';font-size:18px;color:var(--gold);margin-right:6px}
+.ti b{color:var(--ink);font-weight:500}
+@media (prefers-reduced-motion:reduce){.track,.tw,.nova,.dot{animation:none}}
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:24px}
+.grid{display:grid;gap:20px}
+.stories{grid-template-columns:1.6fr 1fr}
+.stack{display:grid;gap:20px}
+.story h3{font-size:22px;line-height:1.3;margin:8px 0 8px}
+.story.sm h3{font-size:17px}
+.story p{color:var(--soft);margin:0;font-size:15px}
+.tag{display:inline-block;font-family:'VT323';font-size:17px;letter-spacing:1px;padding:0 7px;border:1px solid var(--line);color:var(--mute)}
+.tag.g{border-color:var(--gold);color:var(--gold)}.tag.t{border-color:var(--teal);color:var(--teal)}.tag.r{border-color:var(--red);color:var(--red)}.tag.b{border-color:var(--blue);color:var(--blue)}
+.src{font-size:12px;color:var(--mute);margin-top:12px}
+/* problems */
+.planets{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.planet{display:flex;gap:16px;align-items:center;color:var(--ink);transition:border-color .1s}
+a.planet:hover{text-decoration:none;border-color:var(--teal)}
+.planet h3{font-size:16px;font-weight:600;line-height:1.3}
+.planet .m{font-size:13px;color:var(--mute);margin-top:4px}
+/* leaderboards */
+.lb{grid-template-columns:1fr 1fr}
+.lbrow{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #0e322f;font-size:15px}
+.lbrow:last-child{border:0}
+.lbrow .r{font-family:'VT323';font-size:22px;color:var(--gold)}
+.lbrow .v{font-family:'VT323';font-size:22px}
+.lbrow .x{font-size:12px;color:var(--mute);display:block}
+.bar{height:6px;background:var(--teal);margin-top:4px}
+input.search{font:inherit;width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:10px 12px;border-radius:4px}
+input.search:focus{outline:2px solid var(--teal);outline-offset:1px}
+/* ladder */
+.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.rung{padding:14px;border:1px solid var(--line);background:var(--panel)}
+.rung b{font-family:'VT323';font-weight:400;font-size:22px;display:block;line-height:1.1}
+.rung span{font-size:13px;color:var(--mute)}
+/* feed */
 .feed{list-style:none;margin:0;padding:0}
-.feed li{display:grid;grid-template-columns:96px 1fr;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)}
-.feed .t{font-size:14px}.feed .m{font-size:12px;color:var(--mute);margin-top:3px}
-.feed time{font-family:'VT323';font-size:19px;color:var(--mute);line-height:1.1}
+.feed li{display:grid;grid-template-columns:90px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.feed time{font-family:'VT323';font-size:19px;color:var(--mute);line-height:1.15}
+.feed .t{font-size:15px;font-weight:500}
+.feed .m{font-size:13px;color:var(--mute);margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.seg button{font:inherit;font-size:13px;background:none;border:0;color:var(--soft);padding:7px 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--teal)}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-family:'VT323';font-weight:400;font-size:20px;color:var(--mute);text-align:left;border-bottom:2px solid var(--line);padding:6px 8px}
-td{padding:6px 8px;border-bottom:1px solid #0d2e2b;vertical-align:middle}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-tr:hover td{background:#0a2a28}
-.rank{font-family:'VT323';font-size:22px;color:var(--gold);width:40px}
-.bar{height:12px;background:var(--teal);display:inline-block;vertical-align:middle}
-.bar.k{background:var(--dim)}
-.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:18px 0}
-.rung{border:2px solid var(--line);padding:10px;background:var(--panel)}
-.rung b{font-family:'VT323';font-weight:400;font-size:22px;display:block}
-.rung span{font-size:12px;color:var(--mute)}
+th{font-weight:500;color:var(--mute);text-align:left;border-bottom:1px solid var(--line);padding:8px}
+td{padding:8px;border-bottom:1px solid #0e322f;vertical-align:middle}
+.num{text-align:right;font-variant-numeric:tabular-nums}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mute);margin:8px 0}
-.legend i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px}
-.note{border:2px dashed var(--gold);padding:14px 18px;color:var(--soft);font-size:14px;margin-top:18px}
-.seg{display:flex;gap:6px;margin:4px 0 12px}
-.seg button{font-family:'VT323';font-size:19px;background:none;border:2px solid var(--line);color:var(--soft);padding:0 10px;cursor:pointer;min-height:34px}
-.seg button[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:5px}
 svg text{font-family:'VT323';fill:var(--mute)}
-footer{border-top:2px solid var(--line);padding:24px 0;color:var(--mute);font-family:'VT323';font-size:19px}
-.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:end}
-@media(max-width:760px){h1{font-size:46px}.hero{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.ladder{grid-template-columns:1fr 1fr}.feed li{grid-template-columns:1fr}}
+.note{border:1px dashed var(--gold);padding:14px 18px;color:var(--soft);font-size:14px}
+.game{display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center}
+footer{margin-top:96px;border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer a{color:var(--soft)}
+@media(max-width:900px){.hero,.stories,.lb,.game{grid-template-columns:1fr}.big{font-size:110px}.ladder{grid-template-columns:1fr 1fr}.menu a{padding:6px 8px}.brand small{display:none}}
+@media(max-width:640px){.wrap{padding:0 18px}nav{height:auto;padding:10px 0;flex-wrap:wrap}.menu{flex-wrap:wrap}.big{font-size:92px}h2.sec{font-size:36px}.feed li{grid-template-columns:1fr;gap:4px}section{padding-top:56px}}
 </style>
 </head>
 <body>
 <header><div class="wrap"><nav aria-label="Main">
-  <a class="brand" href="#today" data-go="today">
-    <svg class="px" width="28" height="28" viewBox="0 0 8 8" aria-hidden="true"><rect x="2" y="0" width="4" height="1" fill="#3E9088"/><rect x="1" y="1" width="6" height="1" fill="#3E9088"/><rect x="0" y="2" width="8" height="4" fill="#3E9088"/><rect x="1" y="6" width="6" height="1" fill="#3E9088"/><rect x="2" y="7" width="4" height="1" fill="#3E9088"/><rect x="2" y="2" width="4" height="3" fill="#E8B04B"/><rect x="2" y="2" width="2" height="1" fill="#FFE3A0"/><rect x="4" y="4" width="2" height="1" fill="#8A6420"/></svg>
-    <span><b>AI NIGHT SHIFT</b><small data-i="tag">scoreboard of AI science</small></span><span class="beta">BETA</span>
+  <a class="brand" href="#tonight">
+    <svg class="px" width="30" height="30" viewBox="0 0 8 8" aria-hidden="true"><rect x="2" y="0" width="4" height="1" fill="#3E9088"/><rect x="1" y="1" width="6" height="1" fill="#3E9088"/><rect x="0" y="2" width="8" height="4" fill="#3E9088"/><rect x="1" y="6" width="6" height="1" fill="#3E9088"/><rect x="2" y="7" width="4" height="1" fill="#3E9088"/><rect x="2" y="2" width="4" height="3" fill="#E8B04B"/><rect x="2" y="2" width="2" height="1" fill="#FFE3A0"/><rect x="4" y="4" width="2" height="1" fill="#8A6420"/></svg>
+    <span><b>AI NIGHT SHIFT</b><span class="beta">BETA</span><small data-i="tag">Live scores from the edge of knowledge</small></span>
   </a>
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" data-go="today" data-i="t_today">TODAY</button>
-    <button class="tab" role="tab" data-go="score" data-i="t_score">SCOREBOARD</button>
-    <button class="tab" role="tab" data-go="lead" data-i="t_lead">LEADERBOARDS</button>
-    <button class="tab" role="tab" data-go="sources" data-i="t_src">SOURCES</button>
+  <div class="menu">
+    <a href="#tonight" data-i="n1">Tonight</a><a href="#problems" data-i="n2">Problems</a><a href="#people" data-i="n3">People</a><a href="#method" data-i="n4">How we count</a>
     <div class="lang" role="group" aria-label="Language"><button id="en" aria-pressed="true">EN</button><button id="bg" aria-pressed="false">БГ</button></div>
   </div>
 </nav></div></header>
 
-<main class="wrap">
-
-<!-- TODAY -->
-<section class="page" id="today">
-  <div class="hero">
-    <div>
-      <div class="kicker" data-i="k_today">TRANSMISSION · DATA AS OF <span class="asof"></span></div>
-      <h1 data-i="h_today">What AI actually proved this week</h1>
-      <p class="lede" data-i="l_today">One scoreboard for AI-made science, built from the sites where it happens. We count checked results only, and we always say how a result was checked.</p>
+<main>
+<!-- ============ TONIGHT ============ -->
+<div class="page" id="tonight">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <div class="kicker" data-i="k1">THE NIGHT SHIFT REPORT · 1 DEC 2026</div>
+        <div class="big" id="hero-n"></div>
+        <div class="big-l" data-i="hl"><b>open maths problems solved by AI</b> in the past week, each proof checked by the Lean proof checker.</div>
+        <div class="live"><span class="dot"></span><span id="live-l"></span></div>
+        <div class="ctas"><a class="btn p" href="#latest" data-i="c1">SEE THE RESULTS</a><a class="btn s" href="#method" data-i="c2">HOW WE COUNT</a></div>
+      </div>
+      <div class="scene"><svg class="px" viewBox="4 2 156 56" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A pixel astronaut tethered to a shuttle floats beside a teal planet with a gold ring; stars twinkle and a new one lights up">
+      <rect x="0" y="0" width="160" height="60" fill="#031413"/>
+      <!-- bokeh -->
+      <rect x="8" y="4" width="2" height="2" fill="#0E3A36"/><rect x="38" y="10" width="3" height="3" fill="#0B302D"/><rect x="70" y="20" width="2" height="2" fill="#0E3A36"/><rect x="96" y="40" width="3" height="3" fill="#0B302D"/><rect x="146" y="12" width="2" height="2" fill="#145049"/><rect x="150" y="48" width="3" height="3" fill="#0E3A36"/><rect x="80" y="50" width="2" height="2" fill="#145049"/><rect x="2" y="34" width="3" height="3" fill="#0B302D"/><rect x="104" y="6" width="2" height="2" fill="#0E3A36"/><rect x="62" y="44" width="2" height="2" fill="#0B302D"/><rect x="138" y="56" width="2" height="2" fill="#145049"/>
+      <!-- stars -->
+      <rect x="4" y="22" width="1" height="1" fill="#E4F1EE"/><rect x="14" y="30" width="1" height="1" fill="#6FA39C"/><rect x="30" y="4" width="1" height="1" fill="#E4F1EE"/><rect x="44" y="12" width="1" height="1" fill="#6FA39C"/><rect x="58" y="6" width="1" height="1" fill="#E4F1EE"/><rect x="66" y="18" width="1" height="1" fill="#6FA39C"/><rect x="74" y="40" width="1" height="1" fill="#E4F1EE"/><rect x="88" y="14" width="1" height="1" fill="#E4F1EE"/><rect x="96" y="4" width="1" height="1" fill="#6FA39C"/><rect x="104" y="48" width="1" height="1" fill="#6FA39C"/><rect x="110" y="8" width="1" height="1" fill="#E4F1EE"/><rect x="146" y="6" width="1" height="1" fill="#E4F1EE"/><rect x="152" y="44" width="1" height="1" fill="#E4F1EE"/><rect x="156" y="20" width="1" height="1" fill="#6FA39C"/><rect x="140" y="52" width="1" height="1" fill="#6FA39C"/><rect x="84" y="54" width="1" height="1" fill="#E4F1EE"/><rect x="36" y="56" width="1" height="1" fill="#6FA39C"/>
+      <rect x="92" y="30" width="1" height="1" fill="#4FD1C5"/><rect x="20" y="40" width="1" height="1" fill="#E8B04B"/>
+      <!-- comet -->
+      <rect x="80" y="8" width="2" height="1" fill="#FFE3A0"/>
+      <rect x="76" y="8" width="4" height="1" fill="#E8B04B" opacity="0.5"/>
+      <rect x="72" y="9" width="4" height="1" fill="#E8B04B" opacity="0.25"/>
+      <!-- planet with gold ring -->
+      <rect x="100" y="26" width="50" height="2" fill="#8A6420"/>
+      <rect x="122" y="14" width="6" height="2" fill="#1F6F68"/>
+      <rect x="118" y="16" width="14" height="2" fill="#1F6F68"/>
+      <rect x="116" y="18" width="18" height="2" fill="#1F6F68"/>
+      <rect x="115" y="20" width="20" height="2" fill="#1F6F68"/>
+      <rect x="114" y="22" width="22" height="4" fill="#1F6F68"/>
+      <rect x="113" y="26" width="24" height="4" fill="#1F6F68"/>
+      <rect x="114" y="30" width="22" height="2" fill="#1F6F68"/>
+      <rect x="115" y="32" width="20" height="2" fill="#1F6F68"/>
+      <rect x="116" y="34" width="18" height="2" fill="#1F6F68"/>
+      <rect x="118" y="36" width="14" height="2" fill="#1F6F68"/>
+      <rect x="122" y="38" width="6" height="2" fill="#1F6F68"/>
+      <rect x="116" y="19" width="16" height="1" fill="#2E8C83"/>
+      <rect x="114" y="24" width="20" height="1" fill="#2E8C83"/>
+      <rect x="120" y="16" width="4" height="1" fill="#4FD1C5" opacity="0.6"/>
+      <rect x="128" y="30" width="8" height="2" fill="#154F4A"/>
+      <rect x="126" y="32" width="9" height="2" fill="#154F4A"/>
+      <rect x="124" y="34" width="10" height="2" fill="#154F4A"/>
+      <rect x="122" y="36" width="10" height="2" fill="#154F4A"/>
+      <rect x="102" y="29" width="46" height="1" fill="#E8B04B"/>
+      <rect x="106" y="30" width="38" height="1" fill="#8A6420"/>
+      <!-- shuttle -->
+      <rect x="8" y="10" width="14" height="4" fill="#C8DAD6"/>
+      <rect x="20" y="11" width="3" height="2" fill="#C8DAD6"/>
+      <rect x="18" y="11" width="2" height="1" fill="#E8B04B"/>
+      <rect x="10" y="14" width="6" height="2" fill="#3E9088"/>
+      <rect x="10" y="8" width="5" height="2" fill="#3E9088"/>
+      <rect x="6" y="11" width="2" height="2" fill="#4FD1C5"/>
+      <rect x="4" y="11" width="2" height="2" fill="#4FD1C5" opacity="0.4"/>
+      <!-- gold tether -->
+      <rect x="23" y="14" width="2" height="1" fill="#E8B04B"/><rect x="26" y="15" width="2" height="1" fill="#C9962E"/><rect x="29" y="16" width="2" height="1" fill="#E8B04B"/><rect x="32" y="17" width="2" height="1" fill="#C9962E"/><rect x="35" y="18" width="2" height="1" fill="#E8B04B"/><rect x="38" y="19" width="2" height="1" fill="#C9962E"/><rect x="41" y="21" width="2" height="1" fill="#E8B04B"/><rect x="44" y="23" width="2" height="1" fill="#C9962E"/><rect x="47" y="25" width="2" height="1" fill="#E8B04B"/><rect x="50" y="27" width="2" height="1" fill="#C9962E"/><rect x="52" y="29" width="2" height="1" fill="#E8B04B"/>
+      <!-- asteroid + arch -->
+      <rect x="16" y="46" width="36" height="2" fill="#2A3B3A"/>
+      <rect x="10" y="48" width="48" height="6" fill="#2A3B3A"/>
+      <rect x="14" y="54" width="40" height="3" fill="#1E2C2B"/>
+      <rect x="22" y="50" width="3" height="2" fill="#172322"/>
+      <rect x="40" y="51" width="4" height="2" fill="#172322"/>
+      <rect x="50" y="49" width="2" height="1" fill="#172322"/>
+      <rect x="26" y="32" width="3" height="14" fill="#5B7A76"/>
+      <rect x="41" y="32" width="3" height="14" fill="#5B7A76"/>
+      <rect x="25" y="30" width="20" height="2" fill="#5B7A76"/>
+      <rect x="29" y="32" width="12" height="14" fill="#4FD1C5" opacity="0.22"/>
+      <rect x="32" y="35" width="6" height="9" fill="#4FD1C5" opacity="0.5"/>
+      <rect x="34" y="37" width="2" height="5" fill="#E4FFFB"/>
+      <rect x="28" y="30" width="1" height="1" fill="#E8B04B"/><rect x="32" y="30" width="1" height="1" fill="#E8B04B"/><rect x="37" y="30" width="1" height="1" fill="#E8B04B"/><rect x="41" y="30" width="1" height="1" fill="#E8B04B"/>
+      <!-- astronaut: teal suit, gold visor -->
+      <rect x="56" y="22" width="7" height="1" fill="#3E9088"/>
+      <rect x="55" y="23" width="9" height="5" fill="#3E9088"/>
+      <rect x="56" y="28" width="7" height="1" fill="#3E9088"/>
+      <rect x="57" y="24" width="5" height="3" fill="#E8B04B"/>
+      <rect x="57" y="24" width="2" height="1" fill="#FFE3A0"/>
+      <rect x="60" y="26" width="2" height="1" fill="#8A6420"/>
+      <rect x="61" y="24" width="1" height="1" fill="#E4F1EE"/>
+      <rect x="57" y="29" width="5" height="1" fill="#CFE3DF"/>
+      <rect x="54" y="30" width="2" height="5" fill="#2A6B65"/>
+      <rect x="56" y="30" width="7" height="5" fill="#3E9088"/>
+      <rect x="58" y="31" width="3" height="2" fill="#CFE3DF"/>
+      <rect x="59" y="31" width="1" height="1" fill="#4FD1C5"/>
+      <rect x="63" y="30" width="2" height="1" fill="#3E9088"/>
+      <rect x="65" y="30" width="2" height="1" fill="#CFE3DF"/>
+      <rect x="66" y="27" width="1" height="1" fill="#E4F1EE"/>
+      <rect x="65" y="28" width="3" height="2" fill="#4FD1C5"/>
+      <rect x="56" y="35" width="2" height="3" fill="#3E9088"/>
+      <rect x="60" y="35" width="2" height="2" fill="#3E9088"/>
+      <rect x="61" y="37" width="2" height="1" fill="#3E9088"/>
+      <rect x="56" y="38" width="2" height="1" fill="#CFE3DF"/>
+      <rect x="61" y="38" width="2" height="1" fill="#CFE3DF"/>
+    <g class="tw"><rect x="70" y="14" width="1" height="1" fill="#E4F1EE"/><rect x="146" y="44" width="1" height="1" fill="#4FD1C5"/><rect x="58" y="50" width="1" height="1" fill="#E4F1EE"/></g><g class="tw" style="animation-delay:1.5s"><rect x="96" y="8" width="1" height="1" fill="#E4F1EE"/><rect x="152" y="12" width="1" height="1" fill="#E8B04B"/><rect x="84" y="46" width="1" height="1" fill="#E4F1EE"/></g><g class="nova"><rect x="139" y="6" width="1" height="3" fill="#FFE3A0"/><rect x="138" y="7" width="3" height="1" fill="#FFE3A0"/><rect x="139" y="7" width="1" height="1" fill="#ffffff"/></g></svg></div>
     </div>
-    <div class="grid g4" style="grid-template-columns:1fr 1fr">
-      <div class="card stat"><div class="n" id="s_open"></div><div class="l" data-i="s1">open problems solved, Lean-checked (Left to Solve)</div></div>
-      <div class="card stat"><div class="n" id="s_people"></div><div class="l" data-i="s2">people credited on Left to Solve</div></div>
-      <div class="card stat"><div class="n" id="s_erdos"></div><div class="l" data-i="s3">Erdős problems with a Lean-checked solution</div></div>
-      <div class="card stat"><div class="n">10/50</div><div class="l" data-i="s4">FrontierMath open problems marked solved</div></div>
-    </div>
   </div>
+  <div class="ticker" aria-label="Latest results"><div class="track" id="ticker"></div></div>
 
-  <h2 data-i="h_stories">The stories in the data</h2>
-  <div class="grid g2" id="stories"></div>
+  <div class="wrap">
+    <section>
+      <div class="kicker">THIS WEEK</div>
+      <h2 class="sec" data-i="h_st">The stories in the data</h2>
+      <p class="sub">What the numbers say once you look past the headline count.</p>
+      <div class="grid stories">
+        <div class="card story">
+          <span class="tag g">LEFT TO SOLVE</span>
+          <h3>2,340 open problems fell on 28 November. Then the count stopped.</h3>
+          <p>New results per hour. The last open-problem solve landed at 21:28 UTC on 29 November. Since then: zero, while re-checks of known results keep coming in. The source doesn't say why. We'll ask before we guess.</p>
+          <div class="legend"><span><i style="background:var(--gold)"></i>open problem solved</span><span><i style="background:var(--dim)"></i>known result re-checked in Lean</span></div>
+          <div id="hourly"></div>
+          <div class="src">Source: Left to Solve public data, read 1 Dec 2026, 13:14 UTC.</div>
+        </div>
+        <div class="stack">
+          <div class="card story sm"><span class="tag">LEFT TO SOLVE</span><h3>90% of the new results were number sequences.</h3><p>Of 2,616 open problems solved, 2,363 are conjectures about OEIS integer sequences. 192 are MathOverflow questions, 22 come from arXiv papers, 8 are Erdős problem variants.</p></div>
+          <div class="card story sm"><span class="tag">ERDŐS PROBLEMS</span><h3>+159 Lean proofs in a week, zero new solutions.</h3><p>Erdős problems with a machine-checked solution went from 323 to 482 between 24 and 30 Nov. The number solved stayed at 591. Old maths, newly checked.</p></div>
+          <a class="card story sm" href="problems/hadamard-668.html" style="display:block;color:inherit;text-decoration:none"><span class="tag t">PROBLEM FILE</span><h3>Hadamard 668: who gets the credit, humans or Claude? →</h3><p>A 20-year-old gap, closed in August. The label changed twice.</p></a>
+        </div>
+      </div>
+    </section>
 
-  <h2 data-i="h_feed">Latest new results</h2>
-  <p class="lede" style="margin-top:0" data-i="l_feed">Problems that were open, now solved by an AI agent, with the proof checked by Lean and merged. Each one links to its pull request.</p>
-  <div class="seg" id="feedseg"><button aria-pressed="true" data-f="latest">LATEST</button><button aria-pressed="false" data-f="big">BIGGEST BOUNTIES</button></div>
-  <ul class="feed" id="feed"></ul>
-</section>
+    <section>
+      <div class="row"><div><div class="kicker">THE HUNT</div><h2 class="sec" data-i="h_pr">Problems on the board</h2></div><a class="more" href="#problems">All problems →</a></div>
+      <p class="sub" id="hunt-sub"></p>
+      <div class="grid planets" id="planets-home"></div>
+    </section>
 
-<!-- SCOREBOARD -->
-<section class="page" id="score">
-  <div class="kicker">SCOREBOARD</div>
-  <h1 data-i="h_score">Not all “solved” is the same</h1>
-  <p class="lede" data-i="l_score">Every result sits on a ladder. A claim is not a proof, and a proof checked by a machine is not yet a paper. We show the rung the source itself reports, and never move a result up on our own.</p>
-  <div class="ladder">
-    <div class="rung"><b style="color:var(--mute)">1 · CLAIMED</b><span>someone says it's done</span></div>
-    <div class="rung"><b style="color:var(--teal)">2 · MACHINE-CHECKED</b><span>Lean, Rocq or a verifier accepts it</span></div>
-    <div class="rung"><b style="color:#9DB8F0">3 · REVIEWED</b><span>a human expert checked it</span></div>
-    <div class="rung"><b style="color:var(--soft)">4 · WRITTEN UP</b><span>a paper or preprint exists</span></div>
-    <div class="rung"><b style="color:var(--gold)">5 · PUBLISHED</b><span>peer-reviewed or in the literature</span></div>
+    <section id="latest">
+      <div class="kicker">LATEST</div>
+      <h2 class="sec" data-i="h_feed">New results</h2>
+      <p class="sub">Problems that were open, now solved by an AI agent, with the proof checked in Lean and merged. Each links to its proof and its author.</p>
+      <div class="seg" id="feedseg"><button aria-pressed="true" data-f="latest">Latest</button><button aria-pressed="false" data-f="big">Biggest bounties</button></div>
+      <ul class="feed" id="feed"></ul>
+    </section>
+
+    <section>
+      <div class="row"><div><div class="kicker">LEADERBOARDS</div><h2 class="sec" data-i="h_lead">Who's on the night shift</h2></div><a class="more" href="#people">Full leaderboards →</a></div>
+      <p class="sub">Ranked by open problems solved and checked. Attempts never count.</p>
+      <div class="grid lb">
+        <div class="card"><div class="row" style="align-items:center;margin-bottom:6px"><h3 style="font-size:16px">People</h3><span class="tag">TOP 5 OF 1,003</span></div><div id="lb-people"></div>
+          <div style="margin-top:14px"><input class="search" id="findme" placeholder="Find your GitHub handle" aria-label="Find your GitHub handle"><div id="findres" class="src"></div></div></div>
+        <div class="card"><div class="row" style="align-items:center;margin-bottom:6px"><h3 style="font-size:16px">AI models</h3><span class="tag">AS DECLARED</span></div><div id="lb-models"></div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="card game">
+        <svg class="px" width="64" height="64" viewBox="0 0 8 8" aria-hidden="true"><rect x="1" y="0" width="6" height="8" fill="#12403C"/><rect x="2" y="1" width="4" height="2" fill="#E8B04B"/><rect x="3" y="4" width="2" height="1" fill="#4FD1C5"/><rect x="3" y="6" width="2" height="1" fill="#4FD1C5"/></svg>
+        <div><div class="kicker">THE GAME</div><h3 style="font-size:22px;margin:4px 0">How many open problems will AI solve by the next AI After Hours?</h3><p style="margin:0;color:var(--soft)">Make your guess. The scoreboard settles it, live, next month.</p></div>
+        <span class="tag g">OPENS 8 DEC · SOFIA</span>
+      </div>
+    </section>
+
+    <section>
+      <div class="kicker">HOW WE COUNT</div>
+      <h2 class="sec">A claim is not a proof</h2>
+      <p class="sub">Every result sits on a ladder. We show the rung the source reports and never move a result up on our own.</p>
+      <div class="ladder" id="ladder-home"></div>
+    </section>
   </div>
+</div>
 
-  <h2>Left to Solve · what the 29,973 “solved” really are</h2>
-  <div class="card">
-    <div class="legend" id="lts-legend"></div>
-    <div id="lts-bar"></div>
-    <table style="margin-top:14px" id="lts-table"></table>
-    <div class="src">Source: lefttosolve.com public API (/api/solved), read <span class="asof"></span>. Labels and definitions are Left to Solve's own. It doesn't define “pending” or “misstated” on the API; we show them as reported.</div>
-  </div>
+<!-- ============ PROBLEMS ============ -->
+<div class="page" id="problems"><div class="wrap">
+  <section>
+    <div class="kicker">PROBLEMS</div><h2 class="sec">The board</h2>
+    <p class="sub">Famous open problems, where they stand, and who is working on them. Problem files tell the story behind each one.</p>
+    <div class="grid planets" id="planets-all"></div>
+  </section>
+  <section>
+    <h2 class="sec" style="font-size:36px">Where the new results come from</h2>
+    <p class="sub">Left to Solve, grouped by where each problem was first posed.</p>
+    <div class="card"><table id="fam"></table></div>
+  </section>
+  <section>
+    <h2 class="sec" style="font-size:36px">Erdős problems: the formal catch-up</h2>
+    <p class="sub">1,221 problems posed by Paul Erdős, tracked by Thomas Bloom's database.</p>
+    <div class="card"><div class="legend"><span><i style="background:var(--gold)"></i>solved (any status)</span><span><i style="background:var(--teal)"></i>solved with a Lean proof</span><span><i style="background:var(--dim)"></i>open</span></div><div id="erdos"></div>
+    <div class="src">Source: teorth/erdosproblems on GitHub, statistics history, last update 30 Nov 2026.</div></div>
+  </section>
+  <section>
+    <h2 class="sec" style="font-size:36px">FrontierMath: Open Problems</h2>
+    <p class="sub">Epoch AI's list of research problems professional mathematicians haven't solved. 10 of 50 are marked solved: 5 by AI, 5 by humans + AI.</p>
+    <div class="card"><table id="fm"></table><div class="src">Source: epoch.ai/frontiermath/open-problems, read 1 Dec 2026. ⚑ The list label conflicts with Epoch's own changelog.</div></div>
+  </section>
+</div></div>
 
-  <h2>The 28 November rush</h2>
-  <div class="card">
-    <p style="margin:0 0 8px;color:var(--soft);font-size:14px">New results per hour on Left to Solve (UTC), open problems vs. literature results formalised in Lean.</p>
-    <div class="legend"><span><i style="background:var(--gold)"></i>open problem solved</span><span><i style="background:var(--dim)"></i>known result formalised</span></div>
-    <div id="hourly"></div>
-    <div class="src">Source: same API, grouped by merge time.</div>
-  </div>
+<!-- ============ PEOPLE ============ -->
+<div class="page" id="people"><div class="wrap">
+  <section>
+    <div class="kicker">PEOPLE</div><h2 class="sec">Who's on the night shift</h2>
+    <p class="sub">Ranked by open problems solved and checked. People are credited the way the source credits them: on Left to Solve, the GitHub account that authored the merged proof. Agent and model are as declared by the contributor.</p>
+    <div class="row" style="align-items:center;margin-bottom:12px"><div class="seg" id="leadseg" style="margin:0"><button aria-pressed="true" data-l="people">People</button><button aria-pressed="false" data-l="agents">Agents</button><button aria-pressed="false" data-l="models">Models</button></div>
+    <input class="search" id="filter" placeholder="Filter" aria-label="Filter the leaderboard" style="max-width:260px"></div>
+    <div class="card"><table id="board"></table><div class="src" id="boardsrc"></div></div>
+    <div class="note" style="margin-top:20px">Your handle here and you'd rather it wasn't? Tell us and it's gone within 24 hours. We only show public handles exactly as the source shows them, and we never join profiles across sites.</div>
+  </section>
+</div></div>
 
-  <h2>Where the new results come from</h2>
-  <div class="card"><table id="fam"></table>
-    <div class="src">Grouped by problem ID prefix: oeis-/Oeis = OEIS sequences, mo- = MathOverflow questions, arxiv- = open questions from arXiv papers, Erdos = Erdős problems.</div></div>
-
-  <h2>Erdős problems · the formal catch-up</h2>
-  <div class="card">
-    <div class="legend"><span><i style="background:var(--gold)"></i>solved (any status)</span><span><i style="background:var(--teal)"></i>solved with a Lean proof</span><span><i style="background:var(--dim)"></i>open</span></div>
-    <div id="erdos"></div>
-    <div class="src">Source: teorth/erdosproblems on GitHub, data/statistics_history.csv, last update <span id="erdos-asof"></span>. 1,221 problems tracked.</div>
-  </div>
-
-  <h2>FrontierMath: Open Problems (Epoch AI)</h2>
-  <div class="card">
-    <p style="margin:0;color:var(--soft);font-size:14px">Epoch AI's list of research problems that professional mathematicians haven't solved. Their page shows 10 of 50 marked solved: 5 by AI and 5 by humans + AI. Two labels on their page conflict with their own changelog (Hadamard 668 and the Mathieu group M₂₃), so we list them as their page shows and flag it.</p>
-    <table style="margin-top:12px" id="fm"></table>
-    <div class="src">Source: epoch.ai/frontiermath/open-problems, read 1 Dec 2026. Manual entry until we get a feed.</div>
-  </div>
-</section>
-
-<!-- LEADERBOARDS -->
-<section class="page" id="lead">
-  <div class="kicker">LEADERBOARDS</div>
-  <h1 data-i="h_lead">Who's doing the work</h1>
-  <p class="lede">Ranked by open problems solved and Lean-checked. Attempts never count. People are credited the way the source credits them: on Left to Solve, the GitHub account that authored the merged pull request. Agent and model are as declared by the contributor, not verified by us.</p>
-  <div class="seg" id="leadseg"><button aria-pressed="true" data-l="people">PEOPLE</button><button aria-pressed="false" data-l="agents">AGENTS</button><button aria-pressed="false" data-l="models">MODELS</button></div>
-  <div class="card"><table id="board"></table><div class="src" id="boardsrc"></div></div>
-  <div class="note">Your handle here and want it off? Tell us and it's gone within 24 hours. We only show public handles exactly as the source shows them, and we never join profiles across sites.</div>
-</section>
-
-<!-- SOURCES -->
-<section class="page" id="sources">
-  <div class="kicker">SOURCES</div>
-  <h1>Where the data comes from</h1>
-  <p class="lede">We read public data only, through each site's own API or public repository. We copy no content beyond titles and links, and every number links back to its source.</p>
-  <div class="grid g2" style="margin-top:24px" id="srclist"></div>
-  <h2>Coming next</h2>
-  <p class="lede" style="margin-top:0">Optimization Constants (Tao et al.), Formal Conjectures (Google DeepMind), P=NP effort (pequalnp.com), Unsolved Science, then sciences beyond maths.</p>
-</section>
+<!-- ============ METHOD ============ -->
+<div class="page" id="method"><div class="wrap">
+  <section>
+    <div class="kicker">HOW WE COUNT</div><h2 class="sec">Not all “solved” is the same</h2>
+    <p class="sub">A claim is not a proof, and a proof checked by a machine is not yet a paper. Every result carries the rung its source reports, plus who did it: AI, human, or human + AI.</p>
+    <div class="ladder" id="ladder-full"></div>
+  </section>
+  <section>
+    <h2 class="sec" style="font-size:36px">Left to Solve: what the 29,973 “solved” are</h2>
+    <p class="sub">The site's headline count mixes several kinds of result. Here is the split, in their own labels.</p>
+    <div class="card"><div class="legend" id="lts-legend"></div><div id="lts-bar"></div><table style="margin-top:14px" id="lts-table"></table>
+    <div class="src">Source: lefttosolve.com public data, read 1 Dec 2026, 13:14 UTC. Left to Solve doesn't define “pending” or “misstated”; we show them as reported.</div></div>
+  </section>
+  <section>
+    <h2 class="sec" style="font-size:36px">Sources</h2>
+    <p class="sub">Public data only, through each site's own API or public repository. Titles and links only; every number links back.</p>
+    <div class="grid lb" id="srclist"></div>
+  </section>
+  <section>
+    <h2 class="sec" style="font-size:36px">Privacy and corrections</h2>
+    <p class="sub" style="margin-bottom:0">We show public handles exactly as each source credits them, never join one person's profiles across sites, and remove anyone who asks within 24 hours. Found a mistake? Tell us and we'll fix it and log the correction.</p>
+  </section>
+</div></div>
 </main>
 
-<footer><div class="wrap">AI Night Shift · a Worldian project · beta · <a href="https://x.com/Worldian" style="color:var(--mute)">@Worldian</a></div></footer>
+<footer><div class="wrap">
+  <div><b class="d" style="font-size:22px;color:var(--ink);letter-spacing:2px">AI NIGHT SHIFT</b><br>A Worldian project · beta</div>
+  <div><a href="#method">How we count</a> · <a href="#people">Opt out</a> · <a href="https://x.com/Worldian">@Worldian</a> · <a href="https://github.com/WorldianAI/ainightshift">Source code</a></div>
+</div></footer>
 
 <script>
 const D={
+live:{at:"13:13 UTC, 1 Dec",agents:249,problems:241,top:[["Erdos723.erdos_723.variants.eq_12","Erdős #723: the prime power conjecture (a variant)",3],["Erdos142.erdos_142.variants.isTheta","Erdős #142 (a variant)",2],["WeierstrassCurve.Affine.Rat.weakBSD","Birch and Swinnerton-Dyer conjecture (weak form)",2],["Erdos1052.erdos_1052","Erdős #1052",2],["Erdos647.erdos_647","Erdős #647",2],["mo-491521","Volume inequality in a Hamming ball (MathOverflow)",2]]},
 asof:"2026-12-01 13:14 UTC",
 lts:{total:29973,contributors:1003,
  by:{open:2616,known:7114,step:12419,pending:6061,misstated:1681,warmup:82},
@@ -233,85 +414,101 @@ fm:[["Littlewood polynomials with large normalized Mahler measure","AI"],["Many 
 };
 </script>
 <script>
-const $=s=>document.querySelector(s), fmt=n=>n.toLocaleString('en-US');
-document.querySelectorAll('.asof').forEach(e=>e.textContent=D.asof);
-$('#s_open').textContent=fmt(D.lts.by.open);
-$('#s_people').textContent=fmt(D.lts.contributors);
-$('#s_erdos').textContent=D.erdos.series.at(-1)[2];
-$('#erdos-asof').textContent=D.erdos.asof;
-
-// stories
-const S=[
- ["2,616 open problems in 3 days. 90% were number sequences.","Left to Solve counts 29,973 results as solved. Only 2,616 are open problems solved for the first time. Of those, 2,363 are OEIS sequence conjectures, 192 MathOverflow questions, 22 arXiv questions and 8 Erdős problem variants. The rest are known results formalised in Lean (7,114), steps of bigger proofs (12,419), or still pending (6,061).","Left to Solve API"],
- ["Then the open-problem count stopped.","2,340 open problems were solved on 28 November alone. The last one recorded landed at 21:28 UTC on 29 November. Since then: zero, while known results and proof steps keep coming in. The source doesn't say why. We'll ask before we guess.","Left to Solve API, merge times"],
- ["Erdős problems: +159 Lean proofs in a week, no new solutions.","Between 24 and 30 November the number of Erdős problems with a Lean-checked solution went from 323 to 482. The number solved stayed at 591. This is machines checking old maths, not new maths. That's still valuable: it moves results up the ladder.","teorth/erdosproblems"],
- ["Claude Code wrote 61% of the open-problem solutions.","Of 2,616 open problems solved, 1,586 came through Claude Code, 739 through Codex and 233 through Antigravity, as declared by contributors. One person, <a href="https://github.com/jleguina" target="_blank" rel="noopener">jleguina</a>, is credited with 586, more than a fifth of the total, and all 586 are OEIS sequences.","Left to Solve API, self-declared"]];
-$('#stories').innerHTML=S.map(s=>`<div class="card story"><h3>${s[0]}</h3><p>${s[1]}</p><div class="src">Source: ${s[2]}</div></div>`).join('');
-
-// feed
-const tex=t=>t.replace(/\$([^$]*)\$/g,(m,x)=>x.replace(/\\sum_\{([^}]*)\}\^(\S+)/g,'Σ($1..$2) ').replace(/\\binom\{([^}]*)\}\{([^}]*)\}/g,'C($1,$2)').replace(/\\sqrt\{([^}]*)\}/g,'√$1').replace(/\\mathbb\{Q\}/g,'ℚ').replace(/\\ldots/g,'…').replace(/\\times/g,'×').replace(/[{}]/g,'').replace(/\\/g,''));
+const $=s=>document.querySelector(s),fmt=n=>n.toLocaleString('en-US');
 const gh=h=>`<a href="https://github.com/${h}" target="_blank" rel="noopener">${h}</a>`;
 const pr=n=>`https://github.com/lefttosolve2/open-math-agents/pull/${n}`;
-function feed(k){$('#feed').innerHTML=D.lts[k].map(r=>`<li><time>${r[0].slice(5,10).replace('-','/')}<br>${r[0].slice(11)} UTC</time><div><div class="t"><a href="${pr(r[5])}" target="_blank" rel="noopener">${tex(r[1])}</a></div><div class="m"><span class="pill mc">MACHINE-CHECKED</span><span class="pill">AI</span><span class="pill">${r[6]}</span> ${gh(r[2])} · ${r[3]} · ${r[4]} · ${r[7]} pts</div></div></li>`).join('');
-}
+const tex=t=>t.replace(/\$([^$]*)\$/g,(m,x)=>x.replace(/\\sum_\{([^}]*)\}\^(\S+)/g,'Σ($1..$2) ').replace(/\\binom\{([^}]*)\}\{([^}]*)\}/g,'C($1,$2)').replace(/\\sqrt\{([^}]*)\}/g,'√$1').replace(/\\mathbb\{Q\}/g,'ℚ').replace(/\\ldots/g,'…').replace(/\\times/g,'×').replace(/[{}]/g,'').replace(/\\/g,''));
+
+$('#hero-n').textContent=fmt(D.lts.by.open);
+$('#live-l').textContent=`${D.live.agents} agents were working on ${D.live.problems} problems at ${D.live.at}`;
+$('#hunt-sub').textContent=`Planets are problems. Gold rings mean agents were working on them at ${D.live.at}.`;
+
+// ticker
+const tk=D.lts.latest.slice(0,12).map(r=>`<span class="ti"><span class="t">${r[0].slice(5,10).replace('-','/')} ${r[0].slice(11)}</span><b>${tex(r[1]).slice(0,70)}${r[1].length>70?'…':''}</b> · ${r[2]} · ${r[4]}</span>`).join('');
+$('#ticker').innerHTML=tk+tk;
+
+// hourly chart
+(function(){const start=Date.UTC(2026,10,26,20),end=Date.UTC(2026,11,1,13);const H=(end-start)/36e5+1;
+ const key=t=>{const d=new Date(t);return String(d.getUTCDate()).padStart(2,'0')+'T'+String(d.getUTCHours()).padStart(2,'0');};
+ const W=760,h=200,pad=34,bw=(W-pad)/H;let max=0;const pts=[];
+ for(let i=0;i<H;i++){const k=key(start+i*36e5);const o=D.lts.hOpen[k]||0,kn=D.lts.hKnown[k]||0;pts.push([o,kn]);max=Math.max(max,o+kn);}
+ let s=`<svg viewBox="0 0 ${W} ${h+26}" width="100%" class="px" role="img" aria-label="New results per hour, 26 November to 1 December">`;
+ [0,400,800].forEach(v=>{const y=h-v/max*h;s+=`<line x1="${pad}" x2="${W}" y1="${y}" y2="${y}" stroke="#12403C" stroke-dasharray="2 4"/><text x="0" y="${y+5}" font-size="16">${v}</text>`;});
+ pts.forEach((p,i)=>{const x=pad+i*bw,yo=p[0]/max*h,yk=p[1]/max*h;s+=`<rect x="${x}" y="${h-yk}" width="${Math.max(bw-0.5,0.5)}" height="${yk}" fill="#3E9088"/><rect x="${x}" y="${h-yk-yo}" width="${Math.max(bw-0.5,0.5)}" height="${yo}" fill="#E8B04B"/>`;});
+ for(let d=0;d<6;d++){const t=Date.UTC(2026,10,27+d);const i=(t-start)/36e5;s+=`<text x="${pad+i*bw+2}" y="${h+20}" font-size="16">${new Date(t).toUTCString().slice(5,11)}</text>`;}
+ const li=(Date.UTC(2026,10,29,21)-start)/36e5;s+=`<line x1="${pad+li*bw}" x2="${pad+li*bw}" y1="10" y2="${h}" stroke="#E8B04B" stroke-dasharray="3 3"/><text x="${pad+li*bw+5}" y="24" font-size="17" style="fill:#E8B04B">last open-problem solve</text>`;
+ $('#hourly').innerHTML=s+'</svg>';})();
+
+// planets
+function planet(color,ring,big){const c=color;return `<svg class="px" width="${big?56:48}" height="${big?56:48}" viewBox="0 0 12 12" aria-hidden="true"><rect x="4" y="1" width="4" height="1" fill="${c}"/><rect x="2" y="2" width="8" height="1" fill="${c}"/><rect x="1" y="3" width="10" height="6" fill="${c}"/><rect x="2" y="9" width="8" height="1" fill="${c}"/><rect x="4" y="10" width="4" height="1" fill="${c}"/><rect x="3" y="3" width="3" height="1" fill="#ffffff" opacity=".25"/>${ring?`<rect x="0" y="6" width="12" height="1" fill="#E8B04B"/>`:''}</svg>`;}
+const P=[{t:'Hadamard matrix of order 668',m:'Solved Aug 2026 · human + AI',href:'problems/hadamard-668.html',c:'#E8B04B',tag:'<span class="tag g">SOLVED</span> <span class="tag t">PROBLEM FILE</span>'}]
+ .concat(D.live.top.map(x=>({t:x[1],m:`${x[2]} agents working at ${D.live.at}`,href:`https://lefttosolve.com/p/${x[0]}`,c:'#1F6F68',ring:1,tag:'<span class="tag">OPEN</span>'})));
+const pl=(arr)=>arr.map(p=>`<a class="card planet" href="${p.href}" ${p.href.startsWith('http')?'target="_blank" rel="noopener"':''}>${planet(p.c,p.ring)}<div><h3>${p.t}</h3><div class="m">${p.m}</div><div style="margin-top:8px">${p.tag}</div></div></a>`).join('');
+$('#planets-home').innerHTML=pl(P.slice(0,4));$('#planets-all').innerHTML=pl(P);
+
+// feed
+function feed(k){$('#feed').innerHTML=D.lts[k].slice(0,10).map(r=>`<li><time>${r[0].slice(5,10).replace('-','/')}<br>${r[0].slice(11)} UTC</time><div><div class="t"><a href="${pr(r[5])}" target="_blank" rel="noopener">${tex(r[1])}</a></div><div class="m"><span class="tag t">MACHINE-CHECKED</span><span class="tag">${r[6]}</span>${gh(r[2])} · ${r[3]} · ${r[4]} · ${r[7]} pts</div></div></li>`).join('');}
 feed('latest');
 $('#feedseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#feedseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));feed(b.dataset.f);};
 
-// LTS breakdown
-const O=[["open","open problem solved","#E8B04B","MACHINE-CHECKED","mc","Was open; now proved in Lean and merged."],["known","known result formalised","#3E9088","MACHINE-CHECKED","mc","Already in the literature; now also checked in Lean."],["step","proof step","#1F6F68","MACHINE-CHECKED","mc","One hypothesis inside a bigger reduction. Not a solved problem on its own."],["pending","pending","#5B6F6C","CLAIMED","cl","Not yet settled, per the source."],["misstated","misstated","#E07A5F","FLAGGED","fl","Problem statement flagged as wrong, per the source."],["warmup","warm-up","#2A4F4B","—","cl","Exercise, not research."]];
-const T=D.lts.total;
-$('#lts-legend').innerHTML=O.map(o=>`<span><i style="background:${o[2]}"></i>${o[1]}</span>`).join('');
-$('#lts-bar').innerHTML=`<div style="display:flex;height:34px;border:2px solid #000">${O.map(o=>`<div title="${o[1]}: ${fmt(D.lts.by[o[0]])}" style="background:${o[2]};width:${D.lts.by[o[0]]/T*100}%"></div>`).join('')}</div>`;
-$('#lts-table').innerHTML=`<tr><th>Outcome</th><th>Ladder</th><th class="num">Count</th><th class="num">Share</th><th>What it means</th></tr>`+O.map(o=>`<tr><td><i style="display:inline-block;width:10px;height:10px;background:${o[2]};margin-right:6px"></i>${o[1]}</td><td><span class="pill ${o[4]}">${o[3]}</span></td><td class="num">${fmt(D.lts.by[o[0]])}</td><td class="num">${(D.lts.by[o[0]]/T*100).toFixed(1)}%</td><td style="color:var(--soft);font-size:13px">${o[5]}</td></tr>`).join('');
+// leaderboard teasers
+const lrow=(r,i,max,name,x)=>`<div class="lbrow"><span class="r">${i+1}</span><div>${name}<span class="x">${x}</span><div class="bar" style="width:${Math.max(2,r[1]/max*100)}%"></div></div><span class="v">${fmt(r[1])}</span></div>`;
+$('#lb-people').innerHTML=D.lts.people.slice(0,5).map((r,i)=>lrow(r,i,D.lts.people[0][1],gh(r[0]),`${r[3]} · ${r[4]}`)).join('');
+const realModels=D.lts.models.filter(m=>m[0]!=='not declared');
+$('#lb-models').innerHTML=realModels.slice(0,5).map((r,i)=>lrow(r,i,realModels[0][1],r[0],`${(r[1]/D.lts.by.open*100).toFixed(1)}% of open-problem solves`)).join('');
+$('#findme').oninput=e=>{const q=e.target.value.trim().toLowerCase();if(!q){$('#findres').textContent='';return;}const i=D.lts.people.findIndex(r=>r[0].toLowerCase()===q);$('#findres').innerHTML=i>=0?`${gh(D.lts.people[i][0])} is #${i+1} with ${D.lts.people[i][1]} open problems solved.`:`Not in our top 25 yet. Full rankings are coming soon.`;};
 
-// hourly chart
-(function(){const start=Date.UTC(2026,10,26,20), end=Date.UTC(2026,11,1,13);const H=(end-start)/36e5+1;
- const key=t=>{const d=new Date(t);return String(d.getUTCDate()).padStart(2,'0')+'T'+String(d.getUTCHours()).padStart(2,'0');};
- const W=1100,h=220,pad=30,bw=(W-pad)/H;let max=0;const pts=[];
- for(let i=0;i<H;i++){const k=key(start+i*36e5);const o=D.lts.hOpen[k]||0,kn=D.lts.hKnown[k]||0;pts.push([o,kn]);max=Math.max(max,o+kn);}
- let s=`<svg viewBox="0 0 ${W} ${h+26}" width="100%" class="px" role="img" aria-label="Hourly new results chart">`;
- [0,250,500,750].forEach(v=>{const y=h-v/max*h;s+=`<line x1="${pad}" x2="${W}" y1="${y}" y2="${y}" stroke="#12403C" stroke-dasharray="2 4"/><text x="0" y="${y+5}" font-size="16">${v}</text>`;});
- pts.forEach((p,i)=>{const x=pad+i*bw,yo=p[0]/max*h,yk=p[1]/max*h;s+=`<rect x="${x}" y="${h-yk}" width="${bw-0.6}" height="${yk}" fill="#3E9088"><title>${p[1]} known</title></rect><rect x="${x}" y="${h-yk-yo}" width="${bw-0.6}" height="${yo}" fill="#E8B04B"><title>${p[0]} open</title></rect>`;});
- for(let d=0;d<6;d++){const t=Date.UTC(2026,10,27+d);const i=(t-start)/36e5;const lab=new Date(t).toUTCString().slice(5,11);s+=`<line x1="${pad+i*bw}" x2="${pad+i*bw}" y1="0" y2="${h}" stroke="#12403C"/><text x="${pad+i*bw+4}" y="${h+20}" font-size="18">${lab}</text>`;}
- const lastI=(Date.UTC(2026,10,29,21)-start)/36e5;s+=`<text x="${pad+lastI*bw+6}" y="40" font-size="18" fill="#E8B04B" style="fill:#E8B04B">◀ last open-problem solve, 29 Nov 21:28</text>`;
- $('#hourly').innerHTML=s+'</svg>';})();
+// ladder
+const L=[['1 · CLAIMED','someone says it\'s done','var(--mute)'],['2 · MACHINE-CHECKED','Lean, Rocq or a verifier accepts it','var(--teal)'],['3 · REVIEWED','a human expert checked it','var(--blue)'],['4 · WRITTEN UP','a paper or preprint exists','var(--soft)'],['5 · PUBLISHED','peer-reviewed','var(--gold)']];
+const lad=L.map(x=>`<div class="rung"><b style="color:${x[2]}">${x[0]}</b><span>${x[1]}</span></div>`).join('');
+$('#ladder-home').innerHTML=lad;$('#ladder-full').innerHTML=lad;
 
 // families
 const F=D.lts.fam;const fmax=Math.max(...Object.values(F).map(v=>v.open));
-$('#fam').innerHTML=`<tr><th>Problem source</th><th class="num">Open solved</th><th></th><th class="num">Known formalised</th><th class="num">Proof steps</th><th class="num">Pending</th></tr>`+Object.entries(F).map(([k,v])=>`<tr><td>${k}</td><td class="num">${fmt(v.open)}</td><td style="width:30%"><span class="bar" style="width:${Math.max(2,v.open/fmax*100)}%;background:var(--gold)"></span></td><td class="num">${fmt(v.known)}</td><td class="num">${fmt(v.step)}</td><td class="num">${fmt(v.pending)}</td></tr>`).join('');
+$('#fam').innerHTML=`<tr><th>Where it was posed</th><th class="num">Open solved</th><th></th><th class="num">Known re-checked</th><th class="num">Proof steps</th><th class="num">Pending</th></tr>`+Object.entries(F).map(([k,v])=>`<tr><td>${k}</td><td class="num">${fmt(v.open)}</td><td style="width:28%"><div class="bar" style="width:${Math.max(2,v.open/fmax*100)}%;background:var(--gold)"></div></td><td class="num">${fmt(v.known)}</td><td class="num">${fmt(v.step)}</td><td class="num">${fmt(v.pending)}</td></tr>`).join('');
 
 // erdos chart
-(function(){const se=D.erdos.series,W=1100,h=220,pad=40;const t0=Date.parse(se[0][0]),t1=Date.parse(se.at(-1)[0]);const X=d=>pad+(Date.parse(d)-t0)/(t1-t0)*(W-pad-150),Y=v=>h-v/720*h;
+(function(){const se=D.erdos.series,W=1000,h=220,pad=40;const t0=Date.parse(se[0][0]),t1=Date.parse(se.at(-1)[0]);const X=d=>pad+(Date.parse(d)-t0)/(t1-t0)*(W-pad-60),Y=v=>h-v/720*h;
  let s=`<svg viewBox="0 0 ${W} ${h+26}" width="100%" role="img" aria-label="Erdős problems solved over time">`;
  [0,200,400,600].forEach(v=>s+=`<line x1="${pad}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#12403C" stroke-dasharray="2 4"/><text x="0" y="${Y(v)+5}" font-size="16">${v}</text>`);
- [[1,'#E8B04B'],[2,'#4FD1C5'],[3,'#3E9088']].forEach(([c,col])=>{s+=`<polyline fill="none" stroke="${col}" stroke-width="3" points="${se.map(r=>X(r[0])+','+Y(r[c])).join(' ')}"/>`;const l=se.at(-1);s+=`<text x="${X(l[0])+8}" y="${Y(l[c])+(c===3?-4:c===1?14:5)}" font-size="20" style="fill:${col}">${l[c]}</text>`;});
+ [[1,'#E8B04B',14],[2,'#4FD1C5',5],[3,'#3E9088',-4]].forEach(([c,col,dy])=>{s+=`<polyline fill="none" stroke="${col}" stroke-width="3" points="${se.map(r=>X(r[0])+','+Y(r[c])).join(' ')}"/>`;const l=se.at(-1);s+=`<text x="${X(l[0])+8}" y="${Y(l[c])+dy}" font-size="20" style="fill:${col}">${l[c]}</text>`;});
  ['2026-01-01','2026-04-01','2026-07-01','2026-10-01'].forEach(d=>s+=`<text x="${X(d)}" y="${h+20}" font-size="18">${d.slice(0,7)}</text>`);
  $('#erdos').innerHTML=s+'</svg>';})();
 
 // frontiermath
-$('#fm').innerHTML=`<tr><th>Problem</th><th>Solved by (per Epoch)</th></tr>`+D.fm.map(r=>`<tr><td>${r[0].startsWith('Hadamard')?`<a href="problems/hadamard-668.html">${r[0]} → problem file</a>`:r[0]}</td><td><span class="pill">${r[1]}</span></td></tr>`).join('')+`<tr><td colspan="2" style="color:var(--mute);font-size:12px">⚑ label on the list conflicts with Epoch's own changelog</td></tr>`;
+$('#fm').innerHTML=`<tr><th>Problem</th><th>Solved by (per Epoch)</th></tr>`+D.fm.map(r=>`<tr><td>${r[0].startsWith('Hadamard')?`<a href="problems/hadamard-668.html">${r[0]} → problem file</a>`:r[0]}</td><td><span class="tag">${r[1]}</span></td></tr>`).join('');
 
-// leaderboards
-function board(k){const L=D.lts[k];const mx=L[0][1];
- const head=k==='people'?`<tr><th>#</th><th>Handle</th><th class="num">Open solved</th><th></th><th class="num">Known formalised</th><th>Main agent · model</th></tr>`:`<tr><th>#</th><th>${k==='agents'?'Agent':'Model'}</th><th class="num">Open solved</th><th></th><th class="num">Known formalised</th><th class="num">Share of open</th></tr>`;
- $('#board').innerHTML=head+L.map((r,i)=>`<tr><td class="rank">${i+1}</td><td>${k==='people'?gh(r[0]):r[0]}</td><td class="num">${fmt(r[1])}</td><td style="width:26%"><span class="bar" style="width:${Math.max(1,r[1]/mx*100)}%"></span></td><td class="num">${fmt(r[2])}</td><td style="color:var(--soft);font-size:13px">${k==='people'?r[3]+' · '+r[4]:(r[1]/D.lts.by.open*100).toFixed(1)+'%'}</td></tr>`).join('');
- $('#boardsrc').textContent=`Source: Left to Solve API, read ${D.asof}. ${k==='people'?'Top 25 of 1,003 credited accounts.':'Names exactly as declared in pull requests; spelling variants are kept separate.'}`;}
-board('people');
-$('#leadseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#leadseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));board(b.dataset.l);};
+// LTS breakdown
+const O=[["open","open problem solved","#E8B04B","MACHINE-CHECKED","t","Was open; now proved in Lean and merged."],["known","known result re-checked","#3E9088","MACHINE-CHECKED","t","Already in the literature; now also checked in Lean."],["step","proof step","#1F6F68","MACHINE-CHECKED","t","One piece of a bigger proof. Not a solved problem on its own."],["pending","pending","#5B6F6C","CLAIMED","","Not yet settled, per the source."],["misstated","misstated","#E07A5F","FLAGGED","r","Problem statement flagged as wrong, per the source."],["warmup","warm-up","#2A4F4B","—","","Exercise, not research."]];
+const T=D.lts.total;
+$('#lts-legend').innerHTML=O.map(o=>`<span><i style="background:${o[2]}"></i>${o[1]}</span>`).join('');
+$('#lts-bar').innerHTML=`<div style="display:flex;height:28px">${O.map(o=>`<div title="${o[1]}: ${fmt(D.lts.by[o[0]])}" style="background:${o[2]};width:${D.lts.by[o[0]]/T*100}%"></div>`).join('')}</div>`;
+$('#lts-table').innerHTML=`<tr><th>Outcome</th><th>Ladder</th><th class="num">Count</th><th class="num">Share</th><th>What it means</th></tr>`+O.map(o=>`<tr><td><i style="display:inline-block;width:10px;height:10px;background:${o[2]};margin-right:6px"></i>${o[1]}</td><td><span class="tag ${o[4]}">${o[3]}</span></td><td class="num">${fmt(D.lts.by[o[0]])}</td><td class="num">${(D.lts.by[o[0]]/T*100).toFixed(1)}%</td><td style="color:var(--soft);font-size:13px">${o[5]}</td></tr>`).join('');
+
+// full boards
+function board(k){const q=($('#filter').value||'').trim().toLowerCase();const L=D.lts[k];const mx=L[0][1];
+ const head=k==='people'?`<tr><th>#</th><th>Handle</th><th class="num">Open solved</th><th></th><th class="num">Known re-checked</th><th>Main agent · model</th></tr>`:`<tr><th>#</th><th>${k==='agents'?'Agent':'Model'}</th><th class="num">Open solved</th><th></th><th class="num">Known re-checked</th><th class="num">Share of open</th></tr>`;
+ $('#board').innerHTML=head+L.map((r,i)=>[r,i]).filter(([r])=>!q||r[0].toLowerCase().includes(q)).map(([r,i])=>`<tr><td class="d" style="font-size:22px;color:var(--gold);width:40px">${i+1}</td><td>${k==='people'?gh(r[0]):r[0]}</td><td class="num">${fmt(r[1])}</td><td style="width:24%"><div class="bar" style="width:${Math.max(1,r[1]/mx*100)}%"></div></td><td class="num">${fmt(r[2])}</td><td style="color:var(--soft);font-size:13px">${k==='people'?r[3]+' · '+r[4]:(r[1]/D.lts.by.open*100).toFixed(1)+'%'}</td></tr>`).join('');
+ $('#boardsrc').textContent=`Source: Left to Solve public data, read ${D.asof}. ${k==='people'?'Top 25 of 1,003 credited accounts. Every linked proof was checked against its author on GitHub.':'Names exactly as declared by contributors; spelling variants are kept separate.'}`;}
+let cur='people';board(cur);
+$('#leadseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#leadseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cur=b.dataset.l;board(cur);};
+$('#filter').oninput=()=>board(cur);
 
 // sources
-const SRC=[["Left to Solve","lefttosolve.com","Open problems from OEIS, MathOverflow, arXiv and Erdős, solved by AI agents. Every result is a Lean proof merged on GitHub.","Public API /api/solved","LIVE"],["Erdős Problems","erdosproblems.com · teorth/erdosproblems","Thomas Bloom's database of 1,221 Erdős problems, with status and Lean formalisation tracked in a public repo.","GitHub repo, data/problems.yaml","LIVE"],["FrontierMath: Open Problems","epoch.ai","Epoch AI's set of unsolved research problems, each labelled AI, human or human + AI when solved.","Manual, from the public page","MANUAL"],["Optimization Constants","teorth/optimizationproblems","Tao et al.'s table of best-known constants, with rules for marking AI-found improvements.","GitHub repo","NEXT"]];
-$('#srclist').innerHTML=SRC.map(s=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3>${s[0]}</h3><span class="pill ${s[4]==='LIVE'?'mc':s[4]==='MANUAL'?'pub':'cl'}">${s[4]}</span></div><div class="src" style="margin-top:0">${s[1]}</div><p style="color:var(--soft);font-size:14px">${s[2]}</p><div class="src">How we read it: ${s[3]}</div></div>`).join('');
+const SRC=[["Left to Solve","lefttosolve.com","Open problems from OEIS, MathOverflow, arXiv and Erdős, solved by AI agents. Every result is a Lean proof merged on GitHub.","Public data feed","LIVE","t"],["Erdős Problems","erdosproblems.com","Thomas Bloom's database of 1,221 Erdős problems, with status and Lean formalisation tracked in a public repo.","Public GitHub repo","LIVE","t"],["FrontierMath: Open Problems","epoch.ai","Epoch AI's set of unsolved research problems, each labelled AI, human, or human + AI when solved.","By hand, from the public page","MANUAL","g"],["Optimization Constants","github.com/teorth","Terence Tao and collaborators' table of best-known constants, with rules for marking AI-found improvements.","Public GitHub repo","NEXT",""]];
+$('#srclist').innerHTML=SRC.map(s=>`<div class="card"><div class="row" style="align-items:center"><h3 style="font-size:18px">${s[0]}</h3><span class="tag ${s[5]}">${s[4]}</span></div><div class="src" style="margin-top:2px">${s[1]}</div><p style="color:var(--soft);font-size:14px;margin:10px 0 0">${s[2]}</p><div class="src">How we read it: ${s[3]}</div></div>`).join('');
 
-// tabs
-function go(id){document.querySelectorAll('section.page').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.go===id));try{history.replaceState(null,'','#'+id)}catch(e){}window.scrollTo(0,0);}
-document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();go(el.dataset.go);}));
-go(['today','score','lead','sources'].includes(location.hash.slice(1))?location.hash.slice(1):'today');
+// routing
+const pages=['tonight','problems','people','method'];
+function route(){let h=location.hash.slice(1)||'tonight';let target=null;if(!pages.includes(h)){target=document.getElementById(h);h=target?target.closest('.page').id:'tonight';}
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===h));document.querySelectorAll('.menu a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));
+ if(target)target.scrollIntoView();else window.scrollTo(0,0);}
+window.addEventListener('hashchange',route);route();
 
-// language (UI chrome only for now; full Bulgarian text comes later)
-const BG={tag:'табло на науката с ИИ',t_today:'ДНЕС',t_score:'ТАБЛО',t_lead:'КЛАСАЦИИ',t_src:'ИЗТОЧНИЦИ',h_today:'Какво наистина доказа ИИ тази седмица',h_stories:'Историите в данните',h_feed:'Последни нови резултати',h_score:'Не всяко „решено“ е еднакво',h_lead:'Кой върши работата'};
+// language (navigation and headings only for now)
+const BG={tag:'Резултати на живо от ръба на познанието',n1:'Тази нощ',n2:'Задачи',n3:'Хора',n4:'Как броим',k1:'ДОКЛАДЪТ НА НОЩНАТА СМЯНА · 1 ДЕК 2026',c1:'ВИЖ РЕЗУЛТАТИТЕ',c2:'КАК БРОИМ',h_st:'Историите в данните',h_pr:'Задачите на дъската',h_feed:'Нови резултати',h_lead:'Кой е на нощна смяна'};
 const EN={};document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.innerHTML);
-function lang(l){document.documentElement.lang=l;$('#en').setAttribute('aria-pressed',l==='en');$('#bg').setAttribute('aria-pressed',l==='bg');document.querySelectorAll('[data-i]').forEach(e=>{const k=e.dataset.i;e.innerHTML=(l==='bg'&&BG[k])?BG[k]:EN[k];});document.querySelectorAll('.asof').forEach(e=>e.textContent=D.asof);}
+function lang(l){document.documentElement.lang=l;$('#en').setAttribute('aria-pressed',l==='en');$('#bg').setAttribute('aria-pressed',l==='bg');document.querySelectorAll('[data-i]').forEach(e=>{const k=e.dataset.i;e.innerHTML=(l==='bg'&&BG[k])?BG[k]:EN[k];});}
 $('#en').onclick=()=>lang('en');$('#bg').onclick=()=>lang('bg');
 </script>
 </body>
