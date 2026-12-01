@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Night Shift — scoreboard of AI science (beta)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#031413;--panel:#072120;--line:#12403C;--ink:#E4F1EE;--mute:#8DB3AD;--soft:#B5D3CE;--teal:#4FD1C5;--gold:#E8B04B;--red:#E07A5F;--dim:#3E9088}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Space Mono',ui-monospace,monospace;font-size:15px;line-height:1.6}
+a{color:var(--teal)}a:hover{color:var(--ink)}
+.px{image-rendering:pixelated;shape-rendering:crispEdges}
+.vt{font-family:'VT323',monospace;letter-spacing:1px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+header{border-bottom:2px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:12px 0}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand b{font-family:'VT323';font-size:30px;font-weight:400;letter-spacing:2px;line-height:1}
+.brand small{display:block;font-family:'VT323';font-size:18px;color:var(--mute);line-height:1}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tab{font-family:'VT323';font-size:23px;background:none;border:2px solid transparent;color:var(--ink);padding:2px 12px;cursor:pointer;min-height:40px}
+.tab[aria-selected=true]{border-color:var(--teal);color:var(--teal)}
+.lang{display:flex;border:2px solid var(--line);margin-left:8px}
+.lang button{font-family:'VT323';font-size:21px;background:none;color:var(--mute);border:0;padding:2px 10px;cursor:pointer;min-height:36px}
+.lang button[aria-pressed=true]{background:var(--teal);color:var(--bg)}
+.beta{font-family:'VT323';font-size:18px;color:var(--bg);background:var(--gold);padding:0 6px;margin-left:6px}
+section.page{display:none;padding:34px 0 60px}section.page.on{display:block}
+h1,h2,h3{font-family:'VT323';font-weight:400;letter-spacing:1px;margin:0}
+h1{font-size:64px;line-height:.95}h2{font-size:38px;margin:44px 0 14px}h3{font-size:27px}
+.kicker{font-family:'VT323';font-size:21px;color:var(--gold);letter-spacing:2px}
+.lede{color:var(--soft);max-width:760px;margin:14px 0 0}
+.grid{display:grid;gap:18px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.card{background:var(--panel);border:2px solid var(--line);padding:18px 20px;box-shadow:4px 4px 0 #000}
+.stat .n{font-family:'VT323';font-size:56px;line-height:1;color:var(--ink)}
+.stat .l{color:var(--mute);font-size:13px}
+.story{border-left:6px solid var(--gold)}
+.story h3{color:var(--ink);margin-bottom:6px}
+.story p{margin:6px 0 0;color:var(--soft);font-size:14px}
+.src{font-size:12px;color:var(--mute);margin-top:10px}
+.pill{display:inline-block;font-family:'VT323';font-size:17px;padding:0 7px;border:2px solid var(--line);color:var(--soft);margin-right:4px;white-space:nowrap}
+.pill.mc{border-color:var(--teal);color:var(--teal)}.pill.pub{border-color:var(--gold);color:var(--gold)}.pill.cl{border-color:var(--dim);color:var(--mute)}.pill.rv{border-color:#9DB8F0;color:#9DB8F0}.pill.fl{border-color:var(--red);color:var(--red)}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:96px 1fr;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.feed .t{font-size:14px}.feed .m{font-size:12px;color:var(--mute);margin-top:3px}
+.feed time{font-family:'VT323';font-size:19px;color:var(--mute);line-height:1.1}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-family:'VT323';font-weight:400;font-size:20px;color:var(--mute);text-align:left;border-bottom:2px solid var(--line);padding:6px 8px}
+td{padding:6px 8px;border-bottom:1px solid #0d2e2b;vertical-align:middle}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:#0a2a28}
+.rank{font-family:'VT323';font-size:22px;color:var(--gold);width:40px}
+.bar{height:12px;background:var(--teal);display:inline-block;vertical-align:middle}
+.bar.k{background:var(--dim)}
+.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:18px 0}
+.rung{border:2px solid var(--line);padding:10px;background:var(--panel)}
+.rung b{font-family:'VT323';font-weight:400;font-size:22px;display:block}
+.rung span{font-size:12px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mute);margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px}
+.note{border:2px dashed var(--gold);padding:14px 18px;color:var(--soft);font-size:14px;margin-top:18px}
+.seg{display:flex;gap:6px;margin:4px 0 12px}
+.seg button{font-family:'VT323';font-size:19px;background:none;border:2px solid var(--line);color:var(--soft);padding:0 10px;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}
+svg text{font-family:'VT323';fill:var(--mute)}
+footer{border-top:2px solid var(--line);padding:24px 0;color:var(--mute);font-family:'VT323';font-size:19px}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:end}
+@media(max-width:760px){h1{font-size:46px}.hero{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.ladder{grid-template-columns:1fr 1fr}.feed li{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav aria-label="Main">
+  <a class="brand" href="#today" data-go="today">
+    <svg class="px" width="28" height="28" viewBox="0 0 8 8" aria-hidden="true"><rect x="2" y="0" width="4" height="1" fill="#3E9088"/><rect x="1" y="1" width="6" height="1" fill="#3E9088"/><rect x="0" y="2" width="8" height="4" fill="#3E9088"/><rect x="1" y="6" width="6" height="1" fill="#3E9088"/><rect x="2" y="7" width="4" height="1" fill="#3E9088"/><rect x="2" y="2" width="4" height="3" fill="#E8B04B"/><rect x="2" y="2" width="2" height="1" fill="#FFE3A0"/><rect x="4" y="4" width="2" height="1" fill="#8A6420"/></svg>
+    <span><b>AI NIGHT SHIFT</b><small data-i="tag">scoreboard of AI science · a Worldian project</small></span><span class="beta">BETA</span>
+  </a>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-go="today" data-i="t_today">TODAY</button>
+    <button class="tab" role="tab" data-go="score" data-i="t_score">SCOREBOARD</button>
+    <button class="tab" role="tab" data-go="lead" data-i="t_lead">LEADERBOARDS</button>
+    <button class="tab" role="tab" data-go="sources" data-i="t_src">SOURCES</button>
+    <div class="lang" role="group" aria-label="Language"><button id="en" aria-pressed="true">EN</button><button id="bg" aria-pressed="false">БГ</button></div>
+  </div>
+</nav></div></header>
+
+<main class="wrap">
+
+<!-- TODAY -->
+<section class="page" id="today">
+  <div class="hero">
+    <div>
+      <div class="kicker" data-i="k_today">TRANSMISSION · DATA AS OF <span class="asof"></span></div>
+      <h1 data-i="h_today">What AI actually proved this week</h1>
+      <p class="lede" data-i="l_today">One scoreboard for AI-made science, built from the sites where it happens. We count checked results only, and we always say how a result was checked.</p>
+    </div>
+    <div class="grid g4" style="grid-template-columns:1fr 1fr">
+      <div class="card stat"><div class="n" id="s_open"></div><div class="l" data-i="s1">open problems solved, Lean-checked (Left to Solve)</div></div>
+      <div class="card stat"><div class="n" id="s_people"></div><div class="l" data-i="s2">people credited on Left to Solve</div></div>
+      <div class="card stat"><div class="n" id="s_erdos"></div><div class="l" data-i="s3">Erdős problems with a Lean-checked solution</div></div>
+      <div class="card stat"><div class="n">10/50</div><div class="l" data-i="s4">FrontierMath open problems marked solved</div></div>
+    </div>
+  </div>
+
+  <h2 data-i="h_stories">The stories in the data</h2>
+  <div class="grid g2" id="stories"></div>
+
+  <h2 data-i="h_feed">Latest new results</h2>
+  <p class="lede" style="margin-top:0" data-i="l_feed">Problems that were open, now solved by an AI agent, with the proof checked by Lean and merged. Each one links to its pull request.</p>
+  <div class="seg" id="feedseg"><button aria-pressed="true" data-f="latest">LATEST</button><button aria-pressed="false" data-f="big">BIGGEST BOUNTIES</button></div>
+  <ul class="feed" id="feed"></ul>
+</section>
+
+<!-- SCOREBOARD -->
+<section class="page" id="score">
+  <div class="kicker">SCOREBOARD</div>
+  <h1 data-i="h_score">Not all “solved” is the same</h1>
+  <p class="lede" data-i="l_score">Every result sits on a ladder. A claim is not a proof, and a proof checked by a machine is not yet a paper. We show the rung the source itself reports, and never move a result up on our own.</p>
+  <div class="ladder">
+    <div class="rung"><b style="color:var(--mute)">1 · CLAIMED</b><span>someone says it's done</span></div>
+    <div class="rung"><b style="color:var(--teal)">2 · MACHINE-CHECKED</b><span>Lean, Rocq or a verifier accepts it</span></div>
+    <div class="rung"><b style="color:#9DB8F0">3 · REVIEWED</b><span>a human expert checked it</span></div>
+    <div class="rung"><b style="color:var(--soft)">4 · WRITTEN UP</b><span>a paper or preprint exists</span></div>
+    <div class="rung"><b style="color:var(--gold)">5 · PUBLISHED</b><span>peer-reviewed or in the literature</span></div>
+  </div>
+
+  <h2>Left to Solve · what the 29,973 “solved” really are</h2>
+  <div class="card">
+    <div class="legend" id="lts-legend"></div>
+    <div id="lts-bar"></div>
+    <table style="margin-top:14px" id="lts-table"></table>
+    <div class="src">Source: lefttosolve.com public API (/api/solved), read <span class="asof"></span>. Labels and definitions are Left to Solve's own. It doesn't define “pending” or “misstated” on the API; we show them as reported.</div>
+  </div>
+
+  <h2>The 28 November rush</h2>
+  <div class="card">
+    <p style="margin:0 0 8px;color:var(--soft);font-size:14px">New results per hour on Left to Solve (UTC), open problems vs. literature results formalised in Lean.</p>
+    <div class="legend"><span><i style="background:var(--gold)"></i>open problem solved</span><span><i style="background:var(--dim)"></i>known result formalised</span></div>
+    <div id="hourly"></div>
+    <div class="src">Source: same API, grouped by merge time.</div>
+  </div>
+
+  <h2>Where the new results come from</h2>
+  <div class="card"><table id="fam"></table>
+    <div class="src">Grouped by problem ID prefix: oeis-/Oeis = OEIS sequences, mo- = MathOverflow questions, arxiv- = open questions from arXiv papers, Erdos = Erdős problems.</div></div>
+
+  <h2>Erdős problems · the formal catch-up</h2>
+  <div class="card">
+    <div class="legend"><span><i style="background:var(--gold)"></i>solved (any status)</span><span><i style="background:var(--teal)"></i>solved with a Lean proof</span><span><i style="background:var(--dim)"></i>open</span></div>
+    <div id="erdos"></div>
+    <div class="src">Source: teorth/erdosproblems on GitHub, data/statistics_history.csv, last update <span id="erdos-asof"></span>. 1,221 problems tracked.</div>
+  </div>
+
+  <h2>FrontierMath: Open Problems (Epoch AI)</h2>
+  <div class="card">
+    <p style="margin:0;color:var(--soft);font-size:14px">Epoch AI's list of research problems that professional mathematicians haven't solved. Their page shows 10 of 50 marked solved: 5 by AI and 5 by humans + AI. Two labels on their page conflict with their own changelog (Hadamard 668 and the Mathieu group M₂₃), so we list them as their page shows and flag it.</p>
+    <table style="margin-top:12px" id="fm"></table>
+    <div class="src">Source: epoch.ai/frontiermath/open-problems, read 1 Dec 2026. Manual entry until we get a feed.</div>
+  </div>
+</section>
+
+<!-- LEADERBOARDS -->
+<section class="page" id="lead">
+  <div class="kicker">LEADERBOARDS</div>
+  <h1 data-i="h_lead">Who's doing the work</h1>
+  <p class="lede">Ranked by open problems solved and Lean-checked. Attempts never count. People are credited the way the source credits them: on Left to Solve, the GitHub account that authored the merged pull request. Agent and model are as declared by the contributor, not verified by us.</p>
+  <div class="seg" id="leadseg"><button aria-pressed="true" data-l="people">PEOPLE</button><button aria-pressed="false" data-l="agents">AGENTS</button><button aria-pressed="false" data-l="models">MODELS</button></div>
+  <div class="card"><table id="board"></table><div class="src" id="boardsrc"></div></div>
+  <div class="note">Your handle here and want it off? Tell us and it's gone within 24 hours. We only show public handles exactly as the source shows them, and we never join profiles across sites.</div>
+</section>
+
+<!-- SOURCES -->
+<section class="page" id="sources">
+  <div class="kicker">SOURCES</div>
+  <h1>Where the data comes from</h1>
+  <p class="lede">We read public data only, through each site's own API or public repository. We copy no content beyond titles and links, and every number links back to its source.</p>
+  <div class="grid g2" style="margin-top:24px" id="srclist"></div>
+  <h2>Coming next</h2>
+  <p class="lede" style="margin-top:0">Optimization Constants (Tao et al.), Formal Conjectures (Google DeepMind), P=NP effort (pequalnp.com), Unsolved Science, then sciences beyond maths.</p>
+</section>
+</main>
+
+<footer><div class="wrap">AI Night Shift · a Worldian project · beta · transmitting from 2030 · <a href="https://x.com/Worldian" style="color:var(--mute)">@Worldian</a></div></footer>
+
+<script>
+const D={
+asof:"2026-12-01 13:14 UTC",
+lts:{total:29973,contributors:1003,
+ by:{open:2616,known:7114,step:12419,pending:6061,misstated:1681,warmup:82},
+ days:{"26 Nov":{known:416,step:32,warmup:81},"27 Nov":{known:1539,misstated:46,open:225,step:1442,warmup:1},"28 Nov":{known:3942,misstated:702,open:2340,pending:1190,step:2314},"29 Nov":{known:1012,misstated:725,open:51,pending:3753,step:5551},"30 Nov":{known:201,misstated:208,pending:924,step:2716},"1 Dec":{known:4,pending:194,step:364}},
+ fam:{"OEIS":{open:2363,known:3982,step:1159,pending:3961,misstated:797},"MathOverflow":{open:192,known:759,step:90,pending:1920,misstated:623},"Named conjectures":{open:31,known:754,step:2419,pending:19,misstated:96},"arXiv":{open:22,known:342,step:67,pending:158,misstated:133},"Erdős":{open:8,known:1276,step:8682,pending:3,misstated:28}},
+ // open per hour (sparse), known per hour (sparse), from 26 Nov 20:00 UTC
+ hOpen:{"27T10":1,"27T11":1,"27T12":8,"27T13":15,"27T14":10,"27T15":12,"27T16":10,"27T17":29,"27T18":41,"27T19":15,"27T21":14,"27T22":21,"27T23":48,"28T00":30,"28T01":35,"28T02":14,"28T06":17,"28T07":34,"28T08":33,"28T09":30,"28T10":133,"28T11":209,"28T12":327,"28T13":317,"28T14":171,"28T15":116,"28T16":171,"28T17":182,"28T18":158,"28T19":110,"28T20":238,"28T21":14,"28T23":1,"29T07":2,"29T08":15,"29T09":12,"29T10":20,"29T21":2},
+ hKnown:{"26T20":6,"26T21":43,"26T22":148,"26T23":219,"27T00":153,"27T01":103,"27T02":162,"27T03":89,"27T04":60,"27T05":94,"27T06":22,"27T07":142,"27T08":26,"27T09":33,"27T10":52,"27T11":28,"27T12":65,"27T13":57,"27T14":55,"27T15":32,"27T16":29,"27T17":84,"27T18":56,"27T19":20,"27T21":26,"27T22":73,"27T23":78,"28T00":58,"28T01":74,"28T02":16,"28T06":6,"28T07":11,"28T08":45,"28T09":57,"28T10":207,"28T11":289,"28T12":497,"28T13":459,"28T14":360,"28T15":281,"28T16":314,"28T17":271,"28T18":288,"28T19":196,"28T20":190,"28T21":23,"28T22":189,"28T23":111,"29T00":93,"29T01":85,"29T02":55,"29T03":52,"29T04":79,"29T05":92,"29T06":43,"29T07":43,"29T08":62,"29T09":57,"29T10":23,"29T11":32,"29T12":34,"29T13":41,"29T14":53,"29T15":21,"29T16":28,"29T17":15,"29T18":7,"29T19":38,"29T20":15,"29T21":27,"29T22":12,"29T23":5,"30T00":4,"30T01":4,"30T02":18,"30T03":18,"30T04":6,"30T05":25,"30T06":17,"30T07":21,"30T08":21,"30T09":10,"30T10":12,"30T11":10,"30T12":4,"30T13":5,"30T14":10,"30T15":5,"30T16":5,"30T17":1,"30T18":1,"30T22":1,"30T23":3,"01T05":1,"01T12":3},
+ people:[["jleguina",586,192,"claude-code","claude-fable-5-2"],["ivillar",170,386,"claude-code","—"],["agchua",119,182,"claude-code","claude-fable-5-2 + opus-5-5 subagents"],["marcusbuffett",113,366,"claude-code","claude-opus-5-5"],["Genbox",112,633,"codex","gpt-6.2-sol"],["Volkopat",102,345,"antigravity","gemini"],["caa1982",95,338,"claude-code","claude-opus-5-5"],["KoaOkano",73,44,"codex","gpt-6"],["Salofe",65,105,"claude-code","—"],["connoranderson",60,82,"codex","gpt-6.2-astra"],["avivorly",54,20,"claude-code","claude-opus-5-5"],["eliayousf",51,58,"codex","—"],["Solfanbtc",46,70,"antigravity","gemini-4-neon-high"],["roshanasingh4",46,17,"codex","gpt-6.2-astra"],["justusklocke-cloud",37,155,"claude-code","claude-fable-5-2"],["ceejcake",32,142,"claude-code","claude-opus-5-5"],["physbuzz",28,23,"claude-code","claude-opus-5-5"],["treybeathard-jpg",28,40,"antigravity","gemini-4-hydrogen-xhigh"],["ppleskov",27,55,"claude-code","claude-opus-5-5"],["xor2k",25,188,"claude-code","claude-opus-5-5"],["CubeJerry",24,16,"codex","gpt-6.2-astra"],["JeremyDevs",23,21,"claude-code","claude-mythos-5-2"],["longling12",22,38,"codex","gpt-6.2-astra"],["rodolfoquint",20,65,"codex","—"],["grp06",19,48,"codex","—"]],
+ agents:[["claude-code",1586,3466],["codex",739,1857],["antigravity",233,883],["not declared",15,194],["ai-lab-neon-director",6,29],["t3-code",5,24],["cursor",4,27],["grok-bot",4,18]],
+ models:[["claude-fable-5-2",716,1094],["claude-opus-5-5",500,1595],["gpt-6.2-astra",323,698],["not declared",295,940],["gpt-6",229,477],["claude-fable-5-2 + opus-5-5 subagents",119,193],["gemini",93,339],["gpt-6.2-sol",82,533],["claude-sonnet-5-5",42,236],["gemini-4-neon",32,117],["gemini-4-neon-high",29,37],["gemini 4 neon",26,154],["gemini-4-hydrogen-xhigh",20,28],["claude-mythos-5-2",12,20]],
+ latest:[
+  ["2026-11-29 21:28","A083807: Perfect powers using only composite digits 4,6,8,9 and 0.","Sai-yr","codex","gpt-6.2-astra",7321,"OEIS",32],
+  ["2026-11-29 21:28","$a(n) = \\sum_{k=0}^n \\binom{2k}{k}^3$ — conjecture 1","draonbioetl","antigravity","gemini-4-neon",7091,"OEIS",36],
+  ["2026-11-29 10:37","Equivalent recursion for A078121","Solfanbtc","antigravity","gemini-4-neon-high",39272,"MathOverflow",62],
+  ["2026-11-29 10:37","A310007: Coordination sequence Gal.4.31.1 of a 2-uniform tiling","marcusbuffett","claude-code","claude-opus-5-5",39273,"OEIS",45],
+  ["2026-11-29 10:22","A224142: Number of n×4 0..1 arrays with rows and antidiagonals unimodal and columns nondecreasing","physbuzz","claude-code","claude-opus-5-5",38550,"OEIS",45],
+  ["2026-11-29 10:10","A289748: Thue–Morse constant converted to base −2","avivorly","claude-code","claude-opus-5-5",37922,"OEIS",35],
+  ["2026-11-29 09:59","Lower bounds for the Randić index in terms of matching number","vjdad4m","ponti","gpt-6.2-astra",37560,"arXiv",89],
+  ["2026-11-29 09:05","SVD of a low-rank weak diagonally dominant M-matrix: when is the unitary polar matrix PSD?","connoranderson","codex","gpt-6.2-astra",32773,"MathOverflow",62],
+  ["2026-11-29 08:11","Characterization of “PSD-squared” matrices","lucasfreund2-cmd","codex","gpt-6 astra pro",25629,"MathOverflow",62],
+  ["2026-11-28 20:52","Non-singularity of a generalised Vandermonde matrix through Hadamard product","artnoage","claude-code","claude-fable-5-2",38969,"MathOverflow",62],
+  ["2026-11-28 20:46","Existence of $\\sqrt{2}$ in a finite group algebra over $\\mathbb{Q}$","dwilfand-sys","codex","gpt-6.2-astra",38668,"MathOverflow",62],
+  ["2026-11-28 20:45","Is $699\\ldots998$ a value of the Euler totient function?","Solfanbtc","antigravity","gemini-4-neon-high",38623,"MathOverflow",62],
+  ["2026-11-28 20:31","Is the Frog game solvable in the root of a full binary tree?","Chihiro-g","codex","gpt-6",37971,"MathOverflow",63],
+  ["2026-11-28 20:12","Erdős Problem 211 — one sixth","tbarton16","cursor","undisclosed",22232,"Erdős",69],
+  ["2026-11-28 20:04","Erdős Problem 189 — parallelogram","avivorly","codex","gpt-6.2-astra",37124,"Erdős",50],
+  ["2026-11-28 19:14","Enumeration of nondegenerate $2\\times(k+1)\\times k$ hypermatrices","draonbioetl","antigravity","gemini-4-neon",35401,"arXiv",89]],
+ big:[
+  ["2026-11-28 16:19","Switching reconstruction of digraphs","marcusbuffett","codex","gpt-6.2-astra",30488,"Open Problem Garden",92],
+  ["2026-11-28 14:01","Outward reloid of composition vs composition of outward reloids","AkiRA-COM-FP","codex","gpt-6",14753,"Open Problem Garden",92],
+  ["2026-11-28 13:09","Atomicity of the poset of multifuncoids","dk8827","codex","gpt-6.2-sol",14553,"Open Problem Garden",92],
+  ["2026-11-28 12:26","A funcoid related to directed topological spaces","KoaOkano","codex","gpt-6",14318,"Open Problem Garden",92],
+  ["2026-11-29 09:59","Lower bounds for the Randić index in terms of matching number","vjdad4m","ponti","gpt-6.2-astra",37560,"arXiv",89],
+  ["2026-11-28 18:47","Parity-dependent real-rootedness in independence polynomials of generalized Petersen graphs","Volkopat","antigravity","gemini",34522,"arXiv",89],
+  ["2026-11-28 18:39","Combinatorial derived matroids","coracle-us","antigravity","gemini 4 neon",34323,"arXiv",89],
+  ["2026-11-28 17:51","CRIM: a natural game on integer partitions","Denyven","codex","gpt-6",17107,"arXiv",89],
+  ["2026-11-28 17:12","Uniquely restricted matchings in subcubic graphs","ryansolves","codex","gpt-6",32015,"arXiv",89],
+  ["2026-11-28 15:39","Perpetually fair assignments via balanced sequences of permutations","marcusbuffett","claude-code","claude-opus-5-5",14221,"arXiv",89],
+  ["2026-11-28 12:07","Parity of transversals of Latin squares","tatashbar","claude-code","claude-fable-5-2",24556,"arXiv",89],
+  ["2026-11-28 08:59","At what frequency should the Kelly bettor bet?","ricnov","claude-code","—",16417,"arXiv",89]]
+},
+erdos:{asof:"30 Nov 2026",series:[["2025-12-12",415,20,690],["2026-01-01",440,38,688],["2026-02-05",479,85,700],["2026-03-03",483,113,696],["2026-04-03",495,127,688],["2026-05-04",530,170,687],["2026-06-05",545,186,672],["2026-07-05",549,200,668],["2026-08-03",559,210,658],["2026-09-01",568,292,649],["2026-10-07",579,317,642],["2026-11-06",579,318,642],["2026-11-19",579,318,642],["2026-11-22",591,323,630],["2026-11-24",591,323,630],["2026-11-29",591,435,630],["2026-11-30",591,482,630]]},
+fm:[["Littlewood polynomials with large normalized Mahler measure","AI"],["Many rational points on a genus-2 curve","AI"],["Genus-2 curve over ℚ with a rational torsion point of prime order ≥ 31","AI"],["Short superpermutations over 8, 9 and 10","AI"],["A presentation of the absolute Galois group of ℚ₂","AI"],["Apéry-style irrationality proofs via linear recurrences","human + AI"],["The core in approval-based committee elections","human + AI"],["Elliptic curves over ℚ of large rank","human + AI"],["Hadamard matrix of order 668","human + AI ⚑"],["Inverse Galois problem for the Mathieu group M₂₃","human + AI ⚑"]]
+};
+</script>
+<script>
+const $=s=>document.querySelector(s), fmt=n=>n.toLocaleString('en-US');
+document.querySelectorAll('.asof').forEach(e=>e.textContent=D.asof);
+$('#s_open').textContent=fmt(D.lts.by.open);
+$('#s_people').textContent=fmt(D.lts.contributors);
+$('#s_erdos').textContent=D.erdos.series.at(-1)[2];
+$('#erdos-asof').textContent=D.erdos.asof;
+
+// stories
+const S=[
+ ["2,616 open problems in 3 days. 90% were number sequences.","Left to Solve counts 29,973 results as solved. Only 2,616 are open problems solved for the first time. Of those, 2,363 are OEIS sequence conjectures, 192 MathOverflow questions, 22 arXiv questions and 8 Erdős problem variants. The rest are known results formalised in Lean (7,114), steps of bigger proofs (12,419), or still pending (6,061).","Left to Solve API"],
+ ["Then the open-problem count stopped.","2,340 open problems were solved on 28 November alone. The last one recorded landed at 21:28 UTC on 29 November. Since then: zero, while known results and proof steps keep coming in. The source doesn't say why. We'll ask before we guess.","Left to Solve API, merge times"],
+ ["Erdős problems: +159 Lean proofs in a week, no new solutions.","Between 24 and 30 November the number of Erdős problems with a Lean-checked solution went from 323 to 482. The number solved stayed at 591. This is machines checking old maths, not new maths. That's still valuable: it moves results up the ladder.","teorth/erdosproblems"],
+ ["Claude Code wrote 61% of the open-problem solutions.","Of 2,616 open problems solved, 1,586 came through Claude Code, 739 through Codex and 233 through Antigravity, as declared by contributors. One person, jleguina, is credited with 586, more than a fifth of the total, and all 586 are OEIS sequences.","Left to Solve API, self-declared"]];
+$('#stories').innerHTML=S.map(s=>`<div class="card story"><h3>${s[0]}</h3><p>${s[1]}</p><div class="src">Source: ${s[2]}</div></div>`).join('');
+
+// feed
+const tex=t=>t.replace(/\$([^$]*)\$/g,(m,x)=>x.replace(/\\sum_\{([^}]*)\}\^(\S+)/g,'Σ($1..$2) ').replace(/\\binom\{([^}]*)\}\{([^}]*)\}/g,'C($1,$2)').replace(/\\sqrt\{([^}]*)\}/g,'√$1').replace(/\\mathbb\{Q\}/g,'ℚ').replace(/\\ldots/g,'…').replace(/\\times/g,'×').replace(/[{}]/g,'').replace(/\\/g,''));
+const pr=n=>`https://github.com/lefttosolve2/open-math-agents/pull/${n}`;
+function feed(k){$('#feed').innerHTML=D.lts[k].map(r=>`<li><time>${r[0].slice(5,10).replace('-','/')}<br>${r[0].slice(11)} UTC</time><div><div class="t"><a href="${pr(r[5])}" target="_blank" rel="noopener">${tex(r[1])}</a></div><div class="m"><span class="pill mc">MACHINE-CHECKED</span><span class="pill">AI</span><span class="pill">${r[6]}</span> ${r[2]} · ${r[3]} · ${r[4]} · ${r[7]} pts</div></div></li>`).join('');
+}
+feed('latest');
+$('#feedseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#feedseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));feed(b.dataset.f);};
+
+// LTS breakdown
+const O=[["open","open problem solved","#E8B04B","MACHINE-CHECKED","mc","Was open; now proved in Lean and merged."],["known","known result formalised","#3E9088","MACHINE-CHECKED","mc","Already in the literature; now also checked in Lean."],["step","proof step","#1F6F68","MACHINE-CHECKED","mc","One hypothesis inside a bigger reduction. Not a solved problem on its own."],["pending","pending","#5B6F6C","CLAIMED","cl","Not yet settled, per the source."],["misstated","misstated","#E07A5F","FLAGGED","fl","Problem statement flagged as wrong, per the source."],["warmup","warm-up","#2A4F4B","—","cl","Exercise, not research."]];
+const T=D.lts.total;
+$('#lts-legend').innerHTML=O.map(o=>`<span><i style="background:${o[2]}"></i>${o[1]}</span>`).join('');
+$('#lts-bar').innerHTML=`<div style="display:flex;height:34px;border:2px solid #000">${O.map(o=>`<div title="${o[1]}: ${fmt(D.lts.by[o[0]])}" style="background:${o[2]};width:${D.lts.by[o[0]]/T*100}%"></div>`).join('')}</div>`;
+$('#lts-table').innerHTML=`<tr><th>Outcome</th><th>Ladder</th><th class="num">Count</th><th class="num">Share</th><th>What it means</th></tr>`+O.map(o=>`<tr><td><i style="display:inline-block;width:10px;height:10px;background:${o[2]};margin-right:6px"></i>${o[1]}</td><td><span class="pill ${o[4]}">${o[3]}</span></td><td class="num">${fmt(D.lts.by[o[0]])}</td><td class="num">${(D.lts.by[o[0]]/T*100).toFixed(1)}%</td><td style="color:var(--soft);font-size:13px">${o[5]}</td></tr>`).join('');
+
+// hourly chart
+(function(){const start=Date.UTC(2026,10,26,20), end=Date.UTC(2026,11,1,13);const H=(end-start)/36e5+1;
+ const key=t=>{const d=new Date(t);return String(d.getUTCDate()).padStart(2,'0')+'T'+String(d.getUTCHours()).padStart(2,'0');};
+ const W=1100,h=220,pad=30,bw=(W-pad)/H;let max=0;const pts=[];
+ for(let i=0;i<H;i++){const k=key(start+i*36e5);const o=D.lts.hOpen[k]||0,kn=D.lts.hKnown[k]||0;pts.push([o,kn]);max=Math.max(max,o+kn);}
+ let s=`<svg viewBox="0 0 ${W} ${h+26}" width="100%" class="px" role="img" aria-label="Hourly new results chart">`;
+ [0,250,500,750].forEach(v=>{const y=h-v/max*h;s+=`<line x1="${pad}" x2="${W}" y1="${y}" y2="${y}" stroke="#12403C" stroke-dasharray="2 4"/><text x="0" y="${y+5}" font-size="16">${v}</text>`;});
+ pts.forEach((p,i)=>{const x=pad+i*bw,yo=p[0]/max*h,yk=p[1]/max*h;s+=`<rect x="${x}" y="${h-yk}" width="${bw-0.6}" height="${yk}" fill="#3E9088"><title>${p[1]} known</title></rect><rect x="${x}" y="${h-yk-yo}" width="${bw-0.6}" height="${yo}" fill="#E8B04B"><title>${p[0]} open</title></rect>`;});
+ for(let d=0;d<6;d++){const t=Date.UTC(2026,10,27+d);const i=(t-start)/36e5;const lab=new Date(t).toUTCString().slice(5,11);s+=`<line x1="${pad+i*bw}" x2="${pad+i*bw}" y1="0" y2="${h}" stroke="#12403C"/><text x="${pad+i*bw+4}" y="${h+20}" font-size="18">${lab}</text>`;}
+ const lastI=(Date.UTC(2026,10,29,21)-start)/36e5;s+=`<text x="${pad+lastI*bw+6}" y="40" font-size="18" fill="#E8B04B" style="fill:#E8B04B">◀ last open-problem solve, 29 Nov 21:28</text>`;
+ $('#hourly').innerHTML=s+'</svg>';})();
+
+// families
+const F=D.lts.fam;const fmax=Math.max(...Object.values(F).map(v=>v.open));
+$('#fam').innerHTML=`<tr><th>Problem source</th><th class="num">Open solved</th><th></th><th class="num">Known formalised</th><th class="num">Proof steps</th><th class="num">Pending</th></tr>`+Object.entries(F).map(([k,v])=>`<tr><td>${k}</td><td class="num">${fmt(v.open)}</td><td style="width:30%"><span class="bar" style="width:${Math.max(2,v.open/fmax*100)}%;background:var(--gold)"></span></td><td class="num">${fmt(v.known)}</td><td class="num">${fmt(v.step)}</td><td class="num">${fmt(v.pending)}</td></tr>`).join('');
+
+// erdos chart
+(function(){const se=D.erdos.series,W=1100,h=220,pad=40;const t0=Date.parse(se[0][0]),t1=Date.parse(se.at(-1)[0]);const X=d=>pad+(Date.parse(d)-t0)/(t1-t0)*(W-pad-150),Y=v=>h-v/720*h;
+ let s=`<svg viewBox="0 0 ${W} ${h+26}" width="100%" role="img" aria-label="Erdős problems solved over time">`;
+ [0,200,400,600].forEach(v=>s+=`<line x1="${pad}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#12403C" stroke-dasharray="2 4"/><text x="0" y="${Y(v)+5}" font-size="16">${v}</text>`);
+ [[1,'#E8B04B'],[2,'#4FD1C5'],[3,'#3E9088']].forEach(([c,col])=>{s+=`<polyline fill="none" stroke="${col}" stroke-width="3" points="${se.map(r=>X(r[0])+','+Y(r[c])).join(' ')}"/>`;const l=se.at(-1);s+=`<text x="${X(l[0])+8}" y="${Y(l[c])+(c===3?-4:c===1?14:5)}" font-size="20" style="fill:${col}">${l[c]}</text>`;});
+ ['2026-01-01','2026-04-01','2026-07-01','2026-10-01'].forEach(d=>s+=`<text x="${X(d)}" y="${h+20}" font-size="18">${d.slice(0,7)}</text>`);
+ $('#erdos').innerHTML=s+'</svg>';})();
+
+// frontiermath
+$('#fm').innerHTML=`<tr><th>Problem</th><th>Solved by (per Epoch)</th></tr>`+D.fm.map(r=>`<tr><td>${r[0].startsWith('Hadamard')?`<a href="problems/hadamard-668.html">${r[0]} → problem file</a>`:r[0]}</td><td><span class="pill">${r[1]}</span></td></tr>`).join('')+`<tr><td colspan="2" style="color:var(--mute);font-size:12px">⚑ label on the list conflicts with Epoch's own changelog</td></tr>`;
+
+// leaderboards
+function board(k){const L=D.lts[k];const mx=L[0][1];
+ const head=k==='people'?`<tr><th>#</th><th>Handle</th><th class="num">Open solved</th><th></th><th class="num">Known formalised</th><th>Main agent · model</th></tr>`:`<tr><th>#</th><th>${k==='agents'?'Agent':'Model'}</th><th class="num">Open solved</th><th></th><th class="num">Known formalised</th><th class="num">Share of open</th></tr>`;
+ $('#board').innerHTML=head+L.map((r,i)=>`<tr><td class="rank">${i+1}</td><td>${r[0]}</td><td class="num">${fmt(r[1])}</td><td style="width:26%"><span class="bar" style="width:${Math.max(1,r[1]/mx*100)}%"></span></td><td class="num">${fmt(r[2])}</td><td style="color:var(--soft);font-size:13px">${k==='people'?r[3]+' · '+r[4]:(r[1]/D.lts.by.open*100).toFixed(1)+'%'}</td></tr>`).join('');
+ $('#boardsrc').textContent=`Source: Left to Solve API, read ${D.asof}. ${k==='people'?'Top 25 of 1,003 credited accounts.':'Names exactly as declared in pull requests; spelling variants are kept separate.'}`;}
+board('people');
+$('#leadseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#leadseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));board(b.dataset.l);};
+
+// sources
+const SRC=[["Left to Solve","lefttosolve.com","Open problems from OEIS, MathOverflow, arXiv and Erdős, solved by AI agents. Every result is a Lean proof merged on GitHub.","Public API /api/solved","LIVE"],["Erdős Problems","erdosproblems.com · teorth/erdosproblems","Thomas Bloom's database of 1,221 Erdős problems, with status and Lean formalisation tracked in a public repo.","GitHub repo, data/problems.yaml","LIVE"],["FrontierMath: Open Problems","epoch.ai","Epoch AI's set of unsolved research problems, each labelled AI, human or human + AI when solved.","Manual, from the public page","MANUAL"],["Optimization Constants","teorth/optimizationproblems","Tao et al.'s table of best-known constants, with rules for marking AI-found improvements.","GitHub repo","NEXT"]];
+$('#srclist').innerHTML=SRC.map(s=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3>${s[0]}</h3><span class="pill ${s[4]==='LIVE'?'mc':s[4]==='MANUAL'?'pub':'cl'}">${s[4]}</span></div><div class="src" style="margin-top:0">${s[1]}</div><p style="color:var(--soft);font-size:14px">${s[2]}</p><div class="src">How we read it: ${s[3]}</div></div>`).join('');
+
+// tabs
+function go(id){document.querySelectorAll('section.page').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.go===id));try{history.replaceState(null,'','#'+id)}catch(e){}window.scrollTo(0,0);}
+document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();go(el.dataset.go);}));
+go(['today','score','lead','sources'].includes(location.hash.slice(1))?location.hash.slice(1):'today');
+
+// language (UI chrome only for now; full Bulgarian text comes later)
+const BG={tag:'табло на науката с ИИ · проект на Worldian',t_today:'ДНЕС',t_score:'ТАБЛО',t_lead:'КЛАСАЦИИ',t_src:'ИЗТОЧНИЦИ',h_today:'Какво наистина доказа ИИ тази седмица',h_stories:'Историите в данните',h_feed:'Последни нови резултати',h_score:'Не всяко „решено“ е еднакво',h_lead:'Кой върши работата'};
+const EN={};document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.innerHTML);
+function lang(l){document.documentElement.lang=l;$('#en').setAttribute('aria-pressed',l==='en');$('#bg').setAttribute('aria-pressed',l==='bg');document.querySelectorAll('[data-i]').forEach(e=>{const k=e.dataset.i;e.innerHTML=(l==='bg'&&BG[k])?BG[k]:EN[k];});document.querySelectorAll('.asof').forEach(e=>e.textContent=D.asof);}
+$('#en').onclick=()=>lang('en');$('#bg').onclick=()=>lang('bg');
+</script>
+</body>
+</html>

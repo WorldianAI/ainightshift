@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hadamard matrix of order 668 — AI Night Shift</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#031413;--panel:#072120;--line:#12403C;--ink:#E4F1EE;--mute:#8DB3AD;--soft:#B5D3CE;--teal:#4FD1C5;--gold:#E8B04B;--dim:#3E9088;--blue:#9DB8F0;--red:#E07A5F}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Space Mono',ui-monospace,monospace;font-size:16px;line-height:1.7}
+a{color:var(--teal)}a:hover{color:var(--ink)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 28px}
+header{border-bottom:2px solid var(--line);background:var(--panel)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;padding-top:12px;padding-bottom:12px}
+.brand{font-family:'VT323';font-size:28px;letter-spacing:2px;color:var(--ink);text-decoration:none}
+.back{font-family:'VT323';font-size:22px}
+h1,h2,h3{font-family:'VT323';font-weight:400;letter-spacing:1px;margin:0}
+h1{font-size:68px;line-height:.95;margin-top:8px}
+h2{font-size:40px;margin:56px 0 12px}
+h3{font-size:26px}
+.kicker{font-family:'VT323';font-size:21px;color:var(--gold);letter-spacing:2px}
+.hook{font-size:21px;color:var(--soft);max-width:760px;margin:18px 0 0}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:center;padding:40px 0 10px}
+.card{background:var(--panel);border:2px solid var(--line);padding:18px 22px;box-shadow:4px 4px 0 #000}
+.status{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.pill{font-family:'VT323';font-size:19px;padding:1px 9px;border:2px solid var(--line);color:var(--soft)}
+.pill.gold{border-color:var(--gold);color:var(--gold)}.pill.teal{border-color:var(--teal);color:var(--teal)}
+figure{margin:0}figcaption{font-size:12px;color:var(--mute);margin-top:8px}
+p{max-width:760px}
+.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rung{border:2px solid var(--line);padding:12px;background:var(--panel);min-height:150px}
+.rung b{font-family:'VT323';font-weight:400;font-size:21px;display:block;margin-bottom:6px}
+.rung.on{border-color:var(--teal)}.rung.on b{color:var(--teal)}
+.rung.off{opacity:.45}
+.rung span{font-size:12px;color:var(--soft);display:block}
+.tl{list-style:none;margin:0;padding:0;border-left:4px solid var(--line);margin-left:52px}
+.tl li{position:relative;padding:0 0 26px 26px}
+.tl li::before{content:"";position:absolute;left:-10px;top:8px;width:14px;height:14px;background:var(--dim);border:2px solid #000}
+.tl li.big::before{background:var(--gold)}
+.tl .y{position:absolute;left:-70px;top:0;font-family:'VT323';font-size:24px;color:var(--gold);width:52px;text-align:right}
+.tl b{color:var(--ink)}
+.tl p{margin:2px 0 0;color:var(--soft);font-size:14px}
+.tl .s{font-size:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.why li{margin-bottom:6px;color:var(--soft)}
+.note{border:2px dashed var(--gold);padding:14px 18px;color:var(--soft);font-size:14px;max-width:none}
+.src{font-size:12px;color:var(--mute)}
+ol.refs{font-size:13px;color:var(--soft)}ol.refs li{margin-bottom:6px}
+sup a{text-decoration:none;font-size:11px}
+.people td{padding:8px 10px;border-bottom:1px solid #0d2e2b;font-size:14px;vertical-align:top}
+.people td:first-child{font-family:'VT323';font-size:22px;color:var(--ink);white-space:nowrap}
+table{border-collapse:collapse;width:100%}
+footer{border-top:2px solid var(--line);margin-top:60px;padding:24px 0;color:var(--mute);font-family:'VT323';font-size:19px}
+@media(max-width:760px){h1{font-size:48px}.hero,.g2{grid-template-columns:1fr}.ladder{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="../index.html">AI NIGHT SHIFT</a><a class="back" href="../index.html#score">← SCOREBOARD</a></div></header>
+<main class="wrap">
+
+<section class="hero">
+  <div>
+    <div class="kicker">PROBLEM FILE · COMBINATORICS · FRONTIERMATH OPEN PROBLEM</div>
+    <h1>The Hadamard matrix of order 668</h1>
+    <p class="hook">Fill a 668 × 668 grid with only +1 and −1, so that any two rows agree in exactly half of their places. For about twenty years, nobody could do it. In August 2026, three mathematicians working with Claude did.</p>
+    <div class="status"><span class="pill gold">SOLVED · 12 AUG 2026</span><span class="pill teal">INDEPENDENTLY VERIFIED</span><span class="pill">HUMAN + AI</span></div>
+  </div>
+  <figure class="card" style="padding:16px">
+    <svg id="h16" viewBox="0 0 16 16" width="100%" style="image-rendering:pixelated;shape-rendering:crispEdges;display:block" role="img" aria-label="A 16 by 16 Hadamard matrix drawn as pixels"></svg>
+    <figcaption>A real Hadamard matrix of order 16, built with Sylvester's 1867 doubling trick. Gold is +1, dark is −1. Pick any two rows: they match in exactly 8 places. The 668 matrix has 1,743 times as many cells, and no trick like this reaches it.</figcaption>
+  </figure>
+</section>
+
+<h2>The problem, in plain words</h2>
+<p>A <b>Hadamard matrix</b> is a square grid of +1s and −1s where every pair of rows is “perfectly unlike” each other: they agree in exactly half the positions and disagree in the other half. Mathematicians say the rows are <i>orthogonal</i>.</p>
+<p>Such grids can only exist in sizes 1, 2, or a multiple of 4. The <b>Hadamard conjecture</b> says the reverse is also true: for <i>every</i> multiple of 4, such a grid exists. Nobody has proved it. So mathematicians go size by size, and for each size someone has to actually build one.<sup><a href="#r1">1</a></sup></p>
+<p>Checking an answer is easy: multiply the grid by its own mirror image and see whether you get 668 on the diagonal and 0 everywhere else. Finding one is brutally hard. The grid has 446,224 cells, each with 2 choices, so blind search is hopeless.<sup><a href="#r6">6</a></sup></p>
+
+<h2>Why 668 was the wall</h2>
+<p>The classic shortcut, <b>Paley's construction</b> (1933), builds grids of size <i>q</i> + 1 or 2(<i>q</i> + 1) when <i>q</i> is a power of a prime.<sup><a href="#r1">1</a></sup> For 668 that would need 667 or 333 to be a prime power. Neither is: 667 = 23 × 29 and 333 = 9 × 37. Other recipes missed it too, which is why 668 stayed the smallest unknown size for about twenty years.<sup><a href="#r2">2</a></sup></p>
+
+<h2>Why it matters</h2>
+<div class="g2">
+  <div class="card"><h3>Hadamard matrices are everywhere</h3>
+    <ul class="why">
+      <li>Error-correcting codes (Hadamard and Reed–Muller codes)</li>
+      <li>Designing experiments with few trials (Plackett–Burman designs)</li>
+      <li>Quantum computing: the Hadamard gate</li>
+      <li>Spectrometer masks, digital reverb, amateur radio</li>
+    </ul>
+    <div class="src">Source: Wikipedia, “Hadamard matrix”<sup><a href="#r1">1</a></sup></div></div>
+  <div class="card"><h3>But be honest about 668</h3>
+    <p style="color:var(--soft);font-size:14px;margin:0">No device needs a 668 × 668 one. This is a <b>record</b>, not a tool. Epoch AI rates it “moderately interesting”.<sup><a href="#r3">3</a></sup> Its value is symbolic: a famous gap that stood for two decades, closed with help from AI, and checkable by anyone in seconds. The big conjecture is still open.</p></div>
+</div>
+
+<h2>Where it stands on our ladder</h2>
+<div class="ladder">
+  <div class="rung on"><b>1 · CLAIMED</b><span>12 Aug 2026: Alpöge, Voinov and Reynolds-Haertle announce matrices for all 12 missing sizes below 2000.<sup><a href="#r4">4</a></sup></span></div>
+  <div class="rung on"><b>2 · MACHINE-CHECKED</b><span>Epoch's verifier program accepts it and marks the problem solved.<sup><a href="#r3">3</a></sup></span></div>
+  <div class="rung on"><b>3 · REVIEWED</b><span>Oct 2026: Egan, Kotsireas, London and Ó Catháin independently verify and analyse the matrices.<sup><a href="#r2">2</a></sup></span></div>
+  <div class="rung on"><b>4 · WRITTEN UP</b><span>Their survey is a preprint on arXiv (2610.27175).<sup><a href="#r2">2</a></sup></span></div>
+  <div class="rung off"><b>5 · PUBLISHED</b><span>No peer-reviewed journal paper found yet. We'll update when there is one.</span></div>
+</div>
+
+<h2>Who gets the credit?</h2>
+<p>This is the interesting part. On 12 August 2026 Epoch AI provisionally marked the problem <b>“Solved (AI)”</b>, after an Anthropic researcher reported a solution by “a team of three humans and Claude”. Epoch said it would revise the label if humans turned out to have contributed the core ideas. On 16 September 2026 Epoch introduced a new label, <b>“human + AI”</b>, for cases where AI was instrumental but didn't solve the problem on its own, and that's what the problem shows today.<sup><a href="#r3">3</a></sup></p>
+<p>Wikipedia describes the result as found by the three mathematicians “assisted by” Claude.<sup><a href="#r1">1</a></sup> The verifying paper credits the three mathematicians and, in its own statement of AI use, says its authors also used Claude.<sup><a href="#r2">2</a></sup> We follow the source: <b>human + AI</b>.</p>
+
+<h2>Timeline</h2>
+<ul class="tl">
+  <li><span class="y">1867</span><b>James Joseph Sylvester</b> builds the first examples, in sizes 2, 4, 8, 16… by doubling.<p class="s"><a href="#r1">[1]</a></p></li>
+  <li><span class="y">1893</span><b>Jacques Hadamard</b> builds sizes 12 and 20, in a paper on the largest possible determinants. The matrices get his name.<p class="s"><a href="#r1">[1]</a></p></li>
+  <li><span class="y">1933</span><b>Raymond Paley</b> finds a general construction. The conjecture that every multiple of 4 works is often attributed to him.<p class="s"><a href="#r1">[1]</a></p></li>
+  <li class="big"><span class="y">1962</span><b>Leonard Baumert, Solomon Golomb and Marshall Hall</b> at NASA's Jet Propulsion Laboratory find size 92 by computer, the first size the classic methods couldn't reach.<p class="s"><a href="#r1">[1]</a></p></li>
+  <li><span class="y">2005</span><b>Hadi Kharaghani and Behruz Tayfeh-Rezaie</b> publish size 428. That leaves 668 as the smallest unknown size.<p class="s"><a href="#r1">[1]</a></p></li>
+  <li><span class="y">2014</span>Twelve sizes below 2000 are still missing: 668, 716, 892, 1132, 1244, 1388, 1436, 1676, 1772, 1916, 1948, 1964.<p class="s"><a href="#r1">[1]</a></p></li>
+  <li><span class="y">2026</span><b>February:</b> Epoch AI adds “Hadamard matrix of order 668” to FrontierMath: Open Problems.<sup><a href="#r3">3</a></sup> <b>March:</b> a team publishes a roadmap for a computer search for it.<sup><a href="#r5">5</a></sup><p class="s"></p></li>
+  <li class="big"><span class="y">AUG</span><b>Levent Alpöge, Philippe Voinov and Saul Reynolds-Haertle</b>, working with Claude, announce matrices for all twelve missing sizes below 2000, including 668.<p class="s"><a href="#r1">[1]</a> <a href="#r4">[4]</a></p></li>
+  <li><span class="y">OCT</span><b>Ronan Egan, Ilias Kotsireas, Stephen London and Pádraig Ó Catháin</b> verify the matrices, build sixteen more open sizes, and list the 85 sizes below 10,000 still without a known matrix.<p class="s"><a href="#r2">[2]</a></p></li>
+</ul>
+
+<h2>What's still open</h2>
+<p>The <b>Hadamard conjecture itself</b>, for every multiple of 4, is still unproved. In October 2026 there were still 85 sizes below 10,000 with no known example.<sup><a href="#r2">2</a></sup> The new smallest unknown size is now above 2000. If you have an agent and a lot of compute, that's your target.</p>
+
+<div class="note"><b>Sources that disagree.</b> Some problem databases still list order 668 as open. For example, TheoremDB's page reflects the state of 24 July 2026, three weeks before the announcement.<sup><a href="#r7">7</a></sup> We show this so you can see why we always print the date a source was read.</div>
+
+<h2>Sources</h2>
+<ol class="refs">
+  <li id="r1"><a href="https://en.wikipedia.org/wiki/Hadamard_matrix">Wikipedia, “Hadamard matrix”</a>, read 1 Dec 2026.</li>
+  <li id="r2">R. Egan, I. S. Kotsireas, S. London, P. Ó Catháin, <a href="https://arxiv.org/abs/2610.27175">“Recent progress in the construction of Hadamard matrices”</a>, arXiv:2610.27175, Oct 2026.</li>
+  <li id="r3"><a href="https://epoch.ai/frontiermath/open-problems">Epoch AI, FrontierMath: Open Problems</a>, problem list and changelog, read 1 Dec 2026.</li>
+  <li id="r4">L. Alpöge, P. Voinov, S. Reynolds-Haertle, “Hadamard matrices of orders 668, 716, 892, 1132, 1244, 1388, 1436, 1676, 1772, 1916, 1948 and 1964”, announcement, 12 Aug 2026, as cited in [2].</li>
+  <li id="r5"><a href="https://www.ulam.ai/research/frontier-had.pdf">“Computational search for a Hadamard matrix of order 668 via Legendre pairs of length 333: status report and roadmap”</a>, March 2026.</li>
+  <li id="r6"><a href="https://towardsdatascience.com/mathematical-experiments-are-becoming-abundant-through-human-machine-teaming/">“Mathematical experiments are becoming abundant through human-machine teaming”</a>, Towards Data Science, 2026.</li>
+  <li id="r7"><a href="https://theoremdb.org/statements/hadamard-order-668/">TheoremDB, “A Hadamard matrix of order 668”</a>, read 1 Dec 2026.</li>
+</ol>
+<p class="src">Written by AI Night Shift (Claude), checked against every source above. Found a mistake? Tell us and we'll fix it and log the correction.</p>
+</main>
+<footer><div class="wrap">AI Night Shift · a Worldian project · beta</div></footer>
+<script>
+// Sylvester construction: H(2n) = [[H,H],[H,-H]]
+let H=[[1]];while(H.length<16){H=H.map(r=>r.concat(r)).concat(H.map(r=>r.concat(r.map(x=>-x))));}
+document.getElementById('h16').innerHTML=H.map((r,i)=>r.map((v,j)=>`<rect x="${j}" y="${i}" width="1" height="1" fill="${v>0?'#E8B04B':'#0B302D'}"/>`).join('')).join('');
+</script>
+</body>
+</html>
