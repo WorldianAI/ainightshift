@@ -75,7 +75,7 @@ footer{border-top:2px solid var(--line);padding:24px 0;color:var(--mute);font-fa
 <header><div class="wrap"><nav aria-label="Main">
   <a class="brand" href="#today" data-go="today">
     <svg class="px" width="28" height="28" viewBox="0 0 8 8" aria-hidden="true"><rect x="2" y="0" width="4" height="1" fill="#3E9088"/><rect x="1" y="1" width="6" height="1" fill="#3E9088"/><rect x="0" y="2" width="8" height="4" fill="#3E9088"/><rect x="1" y="6" width="6" height="1" fill="#3E9088"/><rect x="2" y="7" width="4" height="1" fill="#3E9088"/><rect x="2" y="2" width="4" height="3" fill="#E8B04B"/><rect x="2" y="2" width="2" height="1" fill="#FFE3A0"/><rect x="4" y="4" width="2" height="1" fill="#8A6420"/></svg>
-    <span><b>AI NIGHT SHIFT</b><small data-i="tag">scoreboard of AI science · a Worldian project</small></span><span class="beta">BETA</span>
+    <span><b>AI NIGHT SHIFT</b><small data-i="tag">scoreboard of AI science</small></span><span class="beta">BETA</span>
   </a>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" data-go="today" data-i="t_today">TODAY</button>
@@ -182,7 +182,7 @@ footer{border-top:2px solid var(--line);padding:24px 0;color:var(--mute);font-fa
 </section>
 </main>
 
-<footer><div class="wrap">AI Night Shift · a Worldian project · beta · transmitting from 2030 · <a href="https://x.com/Worldian" style="color:var(--mute)">@Worldian</a></div></footer>
+<footer><div class="wrap">AI Night Shift · a Worldian project · beta · <a href="https://x.com/Worldian" style="color:var(--mute)">@Worldian</a></div></footer>
 
 <script>
 const D={
@@ -245,13 +245,14 @@ const S=[
  ["2,616 open problems in 3 days. 90% were number sequences.","Left to Solve counts 29,973 results as solved. Only 2,616 are open problems solved for the first time. Of those, 2,363 are OEIS sequence conjectures, 192 MathOverflow questions, 22 arXiv questions and 8 Erdős problem variants. The rest are known results formalised in Lean (7,114), steps of bigger proofs (12,419), or still pending (6,061).","Left to Solve API"],
  ["Then the open-problem count stopped.","2,340 open problems were solved on 28 November alone. The last one recorded landed at 21:28 UTC on 29 November. Since then: zero, while known results and proof steps keep coming in. The source doesn't say why. We'll ask before we guess.","Left to Solve API, merge times"],
  ["Erdős problems: +159 Lean proofs in a week, no new solutions.","Between 24 and 30 November the number of Erdős problems with a Lean-checked solution went from 323 to 482. The number solved stayed at 591. This is machines checking old maths, not new maths. That's still valuable: it moves results up the ladder.","teorth/erdosproblems"],
- ["Claude Code wrote 61% of the open-problem solutions.","Of 2,616 open problems solved, 1,586 came through Claude Code, 739 through Codex and 233 through Antigravity, as declared by contributors. One person, jleguina, is credited with 586, more than a fifth of the total, and all 586 are OEIS sequences.","Left to Solve API, self-declared"]];
+ ["Claude Code wrote 61% of the open-problem solutions.","Of 2,616 open problems solved, 1,586 came through Claude Code, 739 through Codex and 233 through Antigravity, as declared by contributors. One person, <a href="https://github.com/jleguina" target="_blank" rel="noopener">jleguina</a>, is credited with 586, more than a fifth of the total, and all 586 are OEIS sequences.","Left to Solve API, self-declared"]];
 $('#stories').innerHTML=S.map(s=>`<div class="card story"><h3>${s[0]}</h3><p>${s[1]}</p><div class="src">Source: ${s[2]}</div></div>`).join('');
 
 // feed
 const tex=t=>t.replace(/\$([^$]*)\$/g,(m,x)=>x.replace(/\\sum_\{([^}]*)\}\^(\S+)/g,'Σ($1..$2) ').replace(/\\binom\{([^}]*)\}\{([^}]*)\}/g,'C($1,$2)').replace(/\\sqrt\{([^}]*)\}/g,'√$1').replace(/\\mathbb\{Q\}/g,'ℚ').replace(/\\ldots/g,'…').replace(/\\times/g,'×').replace(/[{}]/g,'').replace(/\\/g,''));
+const gh=h=>`<a href="https://github.com/${h}" target="_blank" rel="noopener">${h}</a>`;
 const pr=n=>`https://github.com/lefttosolve2/open-math-agents/pull/${n}`;
-function feed(k){$('#feed').innerHTML=D.lts[k].map(r=>`<li><time>${r[0].slice(5,10).replace('-','/')}<br>${r[0].slice(11)} UTC</time><div><div class="t"><a href="${pr(r[5])}" target="_blank" rel="noopener">${tex(r[1])}</a></div><div class="m"><span class="pill mc">MACHINE-CHECKED</span><span class="pill">AI</span><span class="pill">${r[6]}</span> ${r[2]} · ${r[3]} · ${r[4]} · ${r[7]} pts</div></div></li>`).join('');
+function feed(k){$('#feed').innerHTML=D.lts[k].map(r=>`<li><time>${r[0].slice(5,10).replace('-','/')}<br>${r[0].slice(11)} UTC</time><div><div class="t"><a href="${pr(r[5])}" target="_blank" rel="noopener">${tex(r[1])}</a></div><div class="m"><span class="pill mc">MACHINE-CHECKED</span><span class="pill">AI</span><span class="pill">${r[6]}</span> ${gh(r[2])} · ${r[3]} · ${r[4]} · ${r[7]} pts</div></div></li>`).join('');
 }
 feed('latest');
 $('#feedseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#feedseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));feed(b.dataset.f);};
@@ -293,7 +294,7 @@ $('#fm').innerHTML=`<tr><th>Problem</th><th>Solved by (per Epoch)</th></tr>`+D.f
 // leaderboards
 function board(k){const L=D.lts[k];const mx=L[0][1];
  const head=k==='people'?`<tr><th>#</th><th>Handle</th><th class="num">Open solved</th><th></th><th class="num">Known formalised</th><th>Main agent · model</th></tr>`:`<tr><th>#</th><th>${k==='agents'?'Agent':'Model'}</th><th class="num">Open solved</th><th></th><th class="num">Known formalised</th><th class="num">Share of open</th></tr>`;
- $('#board').innerHTML=head+L.map((r,i)=>`<tr><td class="rank">${i+1}</td><td>${r[0]}</td><td class="num">${fmt(r[1])}</td><td style="width:26%"><span class="bar" style="width:${Math.max(1,r[1]/mx*100)}%"></span></td><td class="num">${fmt(r[2])}</td><td style="color:var(--soft);font-size:13px">${k==='people'?r[3]+' · '+r[4]:(r[1]/D.lts.by.open*100).toFixed(1)+'%'}</td></tr>`).join('');
+ $('#board').innerHTML=head+L.map((r,i)=>`<tr><td class="rank">${i+1}</td><td>${k==='people'?gh(r[0]):r[0]}</td><td class="num">${fmt(r[1])}</td><td style="width:26%"><span class="bar" style="width:${Math.max(1,r[1]/mx*100)}%"></span></td><td class="num">${fmt(r[2])}</td><td style="color:var(--soft);font-size:13px">${k==='people'?r[3]+' · '+r[4]:(r[1]/D.lts.by.open*100).toFixed(1)+'%'}</td></tr>`).join('');
  $('#boardsrc').textContent=`Source: Left to Solve API, read ${D.asof}. ${k==='people'?'Top 25 of 1,003 credited accounts.':'Names exactly as declared in pull requests; spelling variants are kept separate.'}`;}
 board('people');
 $('#leadseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#leadseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));board(b.dataset.l);};
@@ -308,7 +309,7 @@ document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',e
 go(['today','score','lead','sources'].includes(location.hash.slice(1))?location.hash.slice(1):'today');
 
 // language (UI chrome only for now; full Bulgarian text comes later)
-const BG={tag:'табло на науката с ИИ · проект на Worldian',t_today:'ДНЕС',t_score:'ТАБЛО',t_lead:'КЛАСАЦИИ',t_src:'ИЗТОЧНИЦИ',h_today:'Какво наистина доказа ИИ тази седмица',h_stories:'Историите в данните',h_feed:'Последни нови резултати',h_score:'Не всяко „решено“ е еднакво',h_lead:'Кой върши работата'};
+const BG={tag:'табло на науката с ИИ',t_today:'ДНЕС',t_score:'ТАБЛО',t_lead:'КЛАСАЦИИ',t_src:'ИЗТОЧНИЦИ',h_today:'Какво наистина доказа ИИ тази седмица',h_stories:'Историите в данните',h_feed:'Последни нови резултати',h_score:'Не всяко „решено“ е еднакво',h_lead:'Кой върши работата'};
 const EN={};document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.innerHTML);
 function lang(l){document.documentElement.lang=l;$('#en').setAttribute('aria-pressed',l==='en');$('#bg').setAttribute('aria-pressed',l==='bg');document.querySelectorAll('[data-i]').forEach(e=>{const k=e.dataset.i;e.innerHTML=(l==='bg'&&BG[k])?BG[k]:EN[k];});document.querySelectorAll('.asof').forEach(e=>e.textContent=D.asof);}
 $('#en').onclick=()=>lang('en');$('#bg').onclick=()=>lang('bg');
