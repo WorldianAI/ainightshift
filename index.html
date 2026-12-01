@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Night Shift — live scores from the edge of knowledge</title>
-<meta name="description" content="Live scores from the edge of knowledge: open problems solved by AI, who solved them, and how each result was checked.">
+<meta name="description" content="Live scores from the edge of knowledge: open problems solved with AI, who solved them, and how each result was checked.">
 <meta property="og:title" content="AI Night Shift">
 <meta property="og:description" content="Live scores from the edge of knowledge. Open problems solved by AI, and how each result was checked.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -50,6 +50,8 @@ h2.sec{font-family:'VT323';font-weight:400;font-size:44px;letter-spacing:.5px;li
 .live{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:18px}
 .dot{width:8px;height:8px;background:#5BE38A;box-shadow:0 0 0 0 rgba(91,227,138,.6);animation:pulse 2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(91,227,138,.55)}70%{box-shadow:0 0 0 8px rgba(91,227,138,0)}100%{box-shadow:0 0 0 0 rgba(91,227,138,0)}}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.chip{font-size:14px;color:var(--soft);border:1px solid var(--line);padding:4px 10px;background:var(--panel)}.chip b{font-family:'VT323';font-size:22px;font-weight:400;color:var(--gold);margin-right:4px}
+.cover{font-size:13px;color:var(--mute);margin-top:10px}.cover a{color:var(--soft)}
 .ctas{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
 .btn{font-family:'VT323';font-size:22px;letter-spacing:1px;padding:8px 18px;border:2px solid #000;box-shadow:4px 4px 0 #000;transition:transform .08s,box-shadow .08s;display:inline-block}
 .btn:hover{text-decoration:none;transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
@@ -146,8 +148,10 @@ footer a{color:var(--soft)}
       <div>
         <div class="kicker" data-i="k1">THE NIGHT SHIFT REPORT · 1 DEC 2026</div>
         <div class="big" id="hero-n"></div>
-        <div class="big-l" data-i="hl"><b>open maths problems solved by AI</b> in the past week, each proof checked by the Lean proof checker.</div>
+        <div class="big-l" data-i="hl"><b>open problems solved with AI</b>, all time, across the sources we track.</div>
+        <div class="chips"><span class="chip"><b id="c24">+0</b> last 24 hours</span><span class="chip"><b id="c7">+2,616</b> last 7 days</span></div>
         <div class="live"><span class="dot"></span><span id="live-l"></span></div>
+        <div class="cover" id="cover"></div>
         <div class="ctas"><a class="btn p" href="#latest" data-i="c1">SEE THE RESULTS</a><a class="btn s" href="#method" data-i="c2">HOW WE COUNT</a></div>
       </div>
       <div class="scene"><svg class="px" viewBox="4 2 156 56" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A pixel astronaut tethered to a shuttle floats beside a teal planet with a gold ring; stars twinkle and a new one lights up">
@@ -235,6 +239,13 @@ footer a{color:var(--soft)}
   <div class="ticker" aria-label="Latest results"><div class="track" id="ticker"></div></div>
 
   <div class="wrap">
+    <section>
+      <div class="kicker">ALL TIME</div>
+      <h2 class="sec">The count, since tracking began</h2>
+      <p class="sub">Every dated result from the sources we track. Almost all of it arrived in a single week.</p>
+      <div class="card"><div class="legend"><span><i style="background:var(--gold)"></i>Left to Solve, open problems solved</span><span><i style="background:var(--teal)"></i>FrontierMath: Open Problems, solved with AI</span></div><div id="alltime"></div>
+      <div class="src">Epoch AI publishes dates for only 2 of its 10 solved problems (11 and 12 Aug 2026). The other 8 count in the total but can't be placed on the timeline. Erdős Problems doesn't record whether AI was involved, so it isn't in this count.</div></div>
+    </section>
     <section>
       <div class="kicker">THIS WEEK</div>
       <h2 class="sec" data-i="h_st">The stories in the data</h2>
@@ -419,7 +430,19 @@ const gh=h=>`<a href="https://github.com/${h}" target="_blank" rel="noopener">${
 const pr=n=>`https://github.com/lefttosolve2/open-math-agents/pull/${n}`;
 const tex=t=>t.replace(/\$([^$]*)\$/g,(m,x)=>x.replace(/\\sum_\{([^}]*)\}\^(\S+)/g,'Σ($1..$2) ').replace(/\\binom\{([^}]*)\}\{([^}]*)\}/g,'C($1,$2)').replace(/\\sqrt\{([^}]*)\}/g,'√$1').replace(/\\mathbb\{Q\}/g,'ℚ').replace(/\\ldots/g,'…').replace(/\\times/g,'×').replace(/[{}]/g,'').replace(/\\/g,''));
 
-$('#hero-n').textContent=fmt(D.lts.by.open);
+const TOTAL=D.lts.by.open+D.fm.length;
+$('#hero-n').textContent=fmt(TOTAL);
+$('#cover').innerHTML=`Tracking 3 sources: <a href="#method">Left to Solve</a> ${fmt(D.lts.by.open)} · <a href="#problems">FrontierMath</a> ${D.fm.length} · <a href="#problems">Erdős Problems</a> (doesn't record AI) · 4 more coming`;
+(function(){const W=1000,h=230,pad=46;const t0=Date.UTC(2026,1,24),t1=Date.UTC(2026,11,1,14);const X=t=>pad+(t-t0)/(t1-t0)*(W-pad-90),Y=v=>h-v/2700*h;
+ const pts=[[t0,0],[Date.UTC(2026,7,11),0],[Date.UTC(2026,7,11),1],[Date.UTC(2026,7,12),1],[Date.UTC(2026,7,12),2]];let c=2;
+ const start=Date.UTC(2026,10,26,20),end=Date.UTC(2026,11,1,13);for(let t=start;t<=end;t+=36e5){const d=new Date(t);const k=String(d.getUTCDate()).padStart(2,'0')+'T'+String(d.getUTCHours()).padStart(2,'0');c+=(D.lts.hOpen[k]||0);pts.push([t,c]);}
+ let s=`<svg viewBox="0 0 ${W} ${h+30}" width="100%" role="img" aria-label="Cumulative open problems solved with AI, February to December 2026">`;
+ [0,1000,2000].forEach(v=>s+=`<line x1="${pad}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#12403C" stroke-dasharray="2 4"/><text x="0" y="${Y(v)+5}" font-size="16">${fmt(v)}</text>`);
+ s+=`<polyline fill="none" stroke="#E8B04B" stroke-width="3" points="${pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>`;
+ [[Date.UTC(2026,7,11),'M₂₃ · 11 Aug'],[Date.UTC(2026,7,12),'Hadamard 668 · 12 Aug']].forEach(([t,l],i)=>{s+=`<rect x="${X(t)-4}" y="${Y(i+1)-4}" width="8" height="8" fill="#4FD1C5"/><text x="${X(t)-6}" y="${Y(i+1)-14-i*18}" font-size="17" text-anchor="end" style="fill:#4FD1C5">${l}</text>`;});
+ s+=`<text x="${X(Date.UTC(2026,10,27))-8}" y="${Y(2400)}" font-size="18" text-anchor="end" style="fill:#E8B04B">Left to Solve's first results · 26 Nov ▶</text><text x="${X(t1)+8}" y="${Y(2618)+5}" font-size="22" style="fill:#E8B04B">${fmt(c)} dated</text>`;
+ ['2026-03','2026-05','2026-07','2026-09','2026-11'].forEach(m=>{const t=Date.parse(m+'-01');s+=`<text x="${X(t)}" y="${h+22}" font-size="18">${m}</text>`;});
+ $('#alltime').innerHTML=s+'</svg>';})();
 $('#live-l').textContent=`${D.live.agents} agents were working on ${D.live.problems} problems at ${D.live.at}`;
 $('#hunt-sub').textContent=`Planets are problems. Gold rings mean agents were working on them at ${D.live.at}.`;
 
