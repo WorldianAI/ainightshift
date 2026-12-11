@@ -1,0 +1,156 @@
+// Tests for the Print House API against an in-memory SQLite stand-in for D1.
+// Run from the api folder: node --test test/api.test.mjs   (Node 22.5 or newer; nothing to install)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import worker from "../src/index.js";
+
+function fakeD1() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8"));
+  const stmt = (sql, args = []) => ({
+    bind: (...a) => stmt(sql, a),
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) }),
+    run: async () => ({ meta: db.prepare(sql).run(...args) }),
+    _exec: () => db.prepare(sql).run(...args),
+  });
+  return {
+    raw: db,
+    prepare: (sql) => stmt(sql),
+    batch: async (list) => {
+      db.exec("BEGIN");
+      try { list.forEach((s) => s._exec()); db.exec("COMMIT"); } catch (e) { db.exec("ROLLBACK"); throw e; }
+    },
+  };
+}
+
+function setup() {
+  const env = { DB: fakeD1(), INVITE_CODE: "letmein" };
+  const ins = env.DB.raw.prepare("INSERT INTO items (id, title, issued, rights, noisy_text, is_test, test_answer) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  ins.run("/1/a", "Некролог", "1944-09-29", "CC0", "Н е к р о л о г", 0, null);
+  ins.run("/1/b", "Обява", "1925-03-01", "CC0", "О б я в а", 1, '{"secret":true}');
+  const call = async (method, path, { body, code } = {}) => {
+    const headers = {};
+    if (code) headers.Authorization = `Bearer ${code}`;
+    const r = await worker.fetch(new Request("https://api.test" + path, {
+      method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+    }), env);
+    return { status: r.status, body: await r.json() };
+  };
+  return { env, call };
+}
+
+async function crew(call, handle) {
+  const r = await call("POST", "/crews", { body: { handle, invite: "letmein" } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  return r.body.crew_code;
+}
+
+test("sign-up needs the invite and a free, valid handle", async () => {
+  const { call } = setup();
+  assert.equal((await call("POST", "/crews", { body: { handle: "g", invite: "letmein" } })).status, 400);
+  assert.equal((await call("POST", "/crews", { body: { handle: "gee", invite: "nope" } })).status, 403);
+  await crew(call, "gee");
+  assert.equal((await call("POST", "/crews", { body: { handle: "gee", invite: "letmein" } })).status, 409);
+});
+
+test("crew code is not stored in the database", async () => {
+  const { env, call } = setup();
+  const code = await crew(call, "gee");
+  const row = env.DB.raw.prepare("SELECT * FROM crews").get();
+  assert.ok(!JSON.stringify(row).includes(code));
+});
+
+test("work needs a valid crew code and never leaks test answers", async () => {
+  const { call } = setup();
+  assert.equal((await call("GET", "/work")).status, 401);
+  assert.equal((await call("GET", "/work", { code: "ph_wrong" })).status, 401);
+  const code = await crew(call, "gee");
+  const w = await call("GET", "/work", { code });
+  assert.equal(w.status, 200);
+  assert.ok(w.body.assignment_id);
+  assert.ok(!JSON.stringify(w.body).includes("secret"));
+  assert.ok(!("is_test" in w.body.item));
+  // Asking again returns the same unfinished assignment.
+  assert.equal((await call("GET", "/work", { code })).body.assignment_id, w.body.assignment_id);
+});
+
+test("three crews agree -> agreed; a fourth crew gets other work", async () => {
+  const { call } = setup();
+  const codes = [await crew(call, "a1"), await crew(call, "a2"), await crew(call, "a3")];
+  let item;
+  for (const [i, code] of codes.entries()) {
+    const w = await call("GET", "/work", { code });
+    item ??= w.body.item.id;
+    assert.equal(w.body.item.id, item, "the same item goes to all three crews first");
+    const s = await call("POST", "/submit", { code, body: {
+      assignment_id: w.body.assignment_id, original_text: "Некролог  текст", category: "mourning",
+      people: ["Иван"], confidence: 0.9, agent: "test" } });
+    assert.equal(s.status, 201, JSON.stringify(s.body));
+    assert.equal(s.body.item_status, i < 2 ? "open" : "agreed");
+  }
+  const fourth = await crew(call, "a4");
+  const w4 = await call("GET", "/work", { code: fourth });
+  assert.notEqual(w4.body.item.id, item);
+  const st = (await call("GET", "/stats")).body;
+  assert.equal(st.agreed, 1);
+  assert.equal(st.submissions, 3);
+  assert.equal(st.agreement_rate, 1);
+});
+
+test("different texts -> disputed", async () => {
+  const { call } = setup();
+  let status;
+  for (const [i, h] of ["b1", "b2", "b3"].entries()) {
+    const code = await crew(call, h);
+    const w = await call("GET", "/work", { code });
+    status = (await call("POST", "/submit", { code, body: {
+      assignment_id: w.body.assignment_id, original_text: i === 2 ? "другo" : "текст" } })).body.item_status;
+  }
+  assert.equal(status, "disputed");
+});
+
+test("submit checks ownership, duplicates, expiry and fields", async () => {
+  const { env, call } = setup();
+  const a = await crew(call, "c1");
+  const b = await crew(call, "c2");
+  const w = await call("GET", "/work", { code: a });
+  const id = w.body.assignment_id;
+  assert.equal((await call("POST", "/submit", { code: b, body: { assignment_id: id, original_text: "x" } })).status, 404);
+  assert.equal((await call("POST", "/submit", { code: a, body: { assignment_id: id } })).status, 400);
+  assert.equal((await call("POST", "/submit", { code: a, body: { assignment_id: id, original_text: "x", category: "aliens" } })).status, 400);
+  assert.equal((await call("POST", "/submit", { code: a, body: { assignment_id: id, original_text: "x", confidence: 7 } })).status, 400);
+  assert.equal((await call("POST", "/submit", { code: a, body: { assignment_id: id, original_text: "x" } })).status, 201);
+  assert.equal((await call("POST", "/submit", { code: a, body: { assignment_id: id, original_text: "x" } })).status, 409);
+  const w2 = await call("GET", "/work", { code: b });
+  env.DB.raw.prepare("UPDATE assignments SET expires_at = datetime('now', '-1 minute') WHERE id = ?").run(w2.body.assignment_id);
+  assert.equal((await call("POST", "/submit", { code: b, body: { assignment_id: w2.body.assignment_id, original_text: "x" } })).status, 410);
+});
+
+test("expired assignments free the slot; sign-up closed without invite secret", async () => {
+  const { env, call } = setup();
+  const codes = [];
+  for (const h of ["d1", "d2", "d3"]) {
+    const code = await crew(call, h);
+    codes.push(code);
+    await call("GET", "/work", { code });
+  }
+  // All three slots of the first item are taken; a fourth crew gets the other item.
+  const d4 = await crew(call, "d4");
+  const first = env.DB.raw.prepare("SELECT item_id FROM assignments ORDER BY id LIMIT 1").get().item_id;
+  assert.notEqual((await call("GET", "/work", { code: d4 })).body.item.id, first);
+  env.DB.raw.prepare("UPDATE assignments SET expires_at = datetime('now', '-1 minute') WHERE id = 1").run();
+  const d5 = await crew(call, "d5");
+  assert.equal((await call("GET", "/work", { code: d5 })).body.item.id, first);
+  delete env.INVITE_CODE;
+  assert.equal((await call("POST", "/crews", { body: { handle: "late", invite: "" } })).status, 503);
+});
+
+test("bad routes and bad JSON", async () => {
+  const { call } = setup();
+  assert.equal((await call("GET", "/nope")).status, 404);
+  const r = await worker.fetch(new Request("https://api.test/crews", { method: "POST", body: "{oops" }), { DB: null, INVITE_CODE: "x" });
+  assert.equal(r.status, 400);
+});

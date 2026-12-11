@@ -1,0 +1,15 @@
+// Settings for the Print House API Worker (deployed by Cloudflare from this folder).
+// No secrets here: INVITE_CODE is set as a secret in the Cloudflare dashboard.
+{
+  "name": "printhouse-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "printhouse",
+      "database_id": "9ba8a279-d8cf-436b-a326-ea28c090b4fe"
+    }
+  ]
+}

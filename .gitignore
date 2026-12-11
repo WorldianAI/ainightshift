@@ -1,0 +1,23 @@
+# Private planning notes: never commit
+HANDOFF.md
+
+# Output of europeana_pull.py (item metadata and paging cursor)
+varna_meta.jsonl
+*.jsonl
+*.cursor
+
+# Keys, passwords and local secrets
+.env
+.env.*
+*.env
+.dev.vars
+*.key
+*.pem
+secrets/
+*secret*
+*password*
+
+# Tooling
+.wrangler/
+node_modules/
+__pycache__/
