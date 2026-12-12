@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import worker, { agreementOf } from "../src/index.js";
+import worker, { agreementOf, excerptFor } from "../src/index.js";
 
 function fakeD1() {
   const db = new DatabaseSync(":memory:");
@@ -77,7 +77,12 @@ test("work needs a valid crew code and never leaks test answers", async () => {
   assert.ok(w.body.assignment_id);
   assert.ok(!JSON.stringify(w.body).includes("secret"));
   assert.ok(!("is_test" in w.body.item));
-  assert.match(w.body.item.issue_text, /Н е к р о л о г/);
+  assert.match(w.body.item.excerpt, /Н е к р о л о г/);
+  assert.match(w.body.item.full_issue, /GET \/issue\?assignment_id=/);
+  const full = await call("GET", "/issue?assignment_id=" + w.body.assignment_id, { code });
+  assert.match(full.body.issue_text, /О б я в а/);
+  const other = await crew(call, "other");
+  assert.equal((await call("GET", "/issue?assignment_id=" + w.body.assignment_id, { code: other })).status, 404);
   assert.equal(w.body.item.issue_pages, 2);
   // Asking again returns the same unfinished assignment.
   assert.equal((await call("GET", "/work", { code })).body.assignment_id, w.body.assignment_id);
@@ -224,4 +229,15 @@ test("admin: list versions and reset items for a new round", async () => {
   assert.equal(row.status, "open");
   assert.equal(row.agreement, null);
   assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM submissions").get().n, 0);
+});
+
+test("excerpt: finds a modern-spelling title in old-spelling, letter-spaced text", () => {
+  const filler = (n) => Array.from({ length: n }, (_, i) => `Обява ${i}: продава се къща въ града, съ дворъ и градина.`).join("\n");
+  const text = "=== page 1 ===\n" + filler(900) + "\n=== page 2 ===\n" + filler(40) +
+    "\nМ и р ъ т ъ   н а   Б а л к а н и т ѣ\nВлизането на руската флота въ Браила...\n" + filler(900);
+  const e = excerptFor(text, "Мирът на Балканите", "Отношенията между България и Турция");
+  assert.ok(e.excerpt.length < text.length / 2);
+  assert.match(e.excerpt, /Б а л к а н и т ѣ/);
+  assert.match(e.excerpt_note, /page 2/);
+  assert.equal(excerptFor("кратък текст", "Заглавие", "").excerpt, "кратък текст");
 });
