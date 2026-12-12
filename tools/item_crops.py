@@ -49,19 +49,26 @@ def crops(doc, pno, head, prefix, outdir):
     page = doc[pno]
     blocks = [b for b in page.get_text("blocks") if b[6] == 0 and b[4].strip()]
     body = sorted(b[2] - b[0] for b in blocks if b[4].count("\n") >= 3) or [page.rect.width]
-    width, left = body[len(body) // 2], min(b[0] for b in blocks)
-    first = max(0, round((head[0] - left) / width))
+    width = body[len(body) // 2]
+    # Column starts from where body blocks actually begin (the column pitch is wider
+    # than the text width, so stepping by the text width cuts the right edge off).
+    starts = []
+    for x in sorted(b[0] for b in blocks if b[4].count("\n") >= 3):
+        if not starts or x - starts[-1][-1] > width / 2:
+            starts.append([x])
+        else:
+            starts[-1].append(x)
+    starts = [min(c) for c in starts]
+    first = min(range(len(starts)), key=lambda i: abs(starts[i] - head[0]) if starts[i] <= head[0] + width / 2 else 1e9)
     # Start at the top of the headline's band: just below the nearest page-wide line
     # above it (page header, masthead), since a garbled headline may match lower down.
     wide = [b[3] for b in blocks if b[2] - b[0] > 2.5 * width and b[3] <= head[1] + 1]
     band_top = max(wide, default=0)
     files = []
-    for c in range(first, first + COLS):
-        x0 = left + c * width - 6
-        if x0 >= page.rect.width - 20:
-            break
-        x1 = min(page.rect.width, x0 + width + 12)
-        inside = [b for b in blocks if x0 - 10 <= b[0] < x1 - width / 2 and b[3] > band_top]
+    for c in range(first, min(first + COLS, len(starts))):
+        x0 = starts[c] - 3
+        x1 = min(page.rect.width, (starts[c + 1] if c + 1 < len(starts) else starts[c] + width + 12) + 2)
+        inside = [b for b in blocks if x0 - 4 <= b[0] < x0 + width / 2 and b[3] > band_top]
         if not inside:
             continue
         top, bottom = band_top + 2, min(page.rect.height, max(b[3] for b in inside) + 10)
