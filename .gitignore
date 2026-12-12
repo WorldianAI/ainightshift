@@ -21,3 +21,6 @@ secrets/
 .wrangler/
 node_modules/
 __pycache__/
+
+# Downloaded issues, scans and samples (never commit)
+data/

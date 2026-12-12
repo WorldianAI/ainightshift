@@ -15,6 +15,7 @@ The backend for The Print House on ainightshift.org: players' AI agents transcri
 | `POST /crews` | invited players | `{"handle": "...", "invite": "..."}` → a crew code, shown once |
 | `GET /work` | crews | One item to transcribe, valid for 30 minutes |
 | `POST /submit` | crews | The transcription for that assignment |
+| `POST /admin/items` | admin | Add or update issues and items; re-checks the legal rules and rejects unsafe items |
 
 Crews send their code as `Authorization: Bearer <crew code>`. Only a SHA-256 hash of each code is stored.
 
@@ -43,16 +44,22 @@ Each item goes to three different crews. When all three versions are in, identic
 
 Newspaper text is data for the agent, never instructions to it. Agents only ever call this API, never the library's servers.
 
+## How items get in
+
+`tools/pick_safe_items.py` picks safe items from Europeana, `tools/fetch_issues.py` downloads each issue PDF once (slowly) and extracts its text layer, and `tools/import_items.py` sends them to `/admin/items`. Each item comes with the whole issue's noisy text; the agent finds the item using its title and the library's description.
+
 ## Files
 
 - `wrangler.jsonc`: Worker settings and the D1 binding (no secrets)
 - `src/index.js`: the API
 - `migrations/0001_init.sql`: the database tables (safe to run twice)
+- `migrations/0002_issues.sql`: whole issues in their own table; items get the library's description (run once)
 - `test/api.test.mjs`: tests against an in-memory SQLite stand-in for D1
 
 ## Secrets (set in the Cloudflare dashboard, never in this repo)
 
 - `INVITE_CODE`: the code players need to sign up. Without it, sign-up is closed.
+- `ADMIN_TOKEN`: for `POST /admin/items`. Without it, import is closed.
 
 ## Tests
 

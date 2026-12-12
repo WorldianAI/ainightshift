@@ -8,7 +8,9 @@ import worker from "../src/index.js";
 
 function fakeD1() {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8"));
+  for (const m of ["0001_init.sql", "0002_issues.sql"]) {
+    db.exec(readFileSync(new URL("../migrations/" + m, import.meta.url), "utf8"));
+  }
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...args) ?? null,
@@ -27,10 +29,12 @@ function fakeD1() {
 }
 
 function setup() {
-  const env = { DB: fakeD1(), INVITE_CODE: "letmein" };
-  const ins = env.DB.raw.prepare("INSERT INTO items (id, title, issued, rights, noisy_text, is_test, test_answer) VALUES (?, ?, ?, ?, ?, ?, ?)");
-  ins.run("/1/a", "Некролог", "1944-09-29", "CC0", "Н е к р о л о г", 0, null);
-  ins.run("/1/b", "Обява", "1925-03-01", "CC0", "О б я в а", 1, '{"secret":true}');
+  const env = { DB: fakeD1(), INVITE_CODE: "letmein", ADMIN_TOKEN: "admintoken" };
+  env.DB.raw.prepare("INSERT INTO issues (id, source_pdf, pages, noisy_text) VALUES (?, ?, ?, ?)")
+    .run("aaaaaaaaaaaaaaaa", "http://lib/1.pdf", 2, "Н е к р о л о г ... О б я в а");
+  const ins = env.DB.raw.prepare("INSERT INTO items (id, issue_id, title, issued, rights, description, is_test, test_answer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+  ins.run("/1/a", "aaaaaaaaaaaaaaaa", "Некролог", "1944-09-29", "CC0", "Памет за загиналите", 0, null);
+  ins.run("/1/b", "aaaaaaaaaaaaaaaa", "Обява", "1925-03-01", "CC0", null, 1, '{"secret":true}');
   const call = async (method, path, { body, code } = {}) => {
     const headers = {};
     if (code) headers.Authorization = `Bearer ${code}`;
@@ -73,6 +77,8 @@ test("work needs a valid crew code and never leaks test answers", async () => {
   assert.ok(w.body.assignment_id);
   assert.ok(!JSON.stringify(w.body).includes("secret"));
   assert.ok(!("is_test" in w.body.item));
+  assert.match(w.body.item.issue_text, /Н е к р о л о г/);
+  assert.equal(w.body.item.issue_pages, 2);
   // Asking again returns the same unfinished assignment.
   assert.equal((await call("GET", "/work", { code })).body.assignment_id, w.body.assignment_id);
 });
@@ -153,4 +159,34 @@ test("bad routes and bad JSON", async () => {
   assert.equal((await call("GET", "/nope")).status, 404);
   const r = await worker.fetch(new Request("https://api.test/crews", { method: "POST", body: "{oops" }), { DB: null, INVITE_CODE: "x" });
   assert.equal(r.status, 400);
+});
+
+test("admin import: token required, legal rules enforced, upsert works", async () => {
+  const { env, call } = setup();
+  const CC0 = "http://creativecommons.org/publicdomain/zero/1.0/";
+  const body = {
+    issues: [{ id: "bbbbbbbbbbbbbbbb", source_pdf: "http://lib/2.pdf", pages: 4, noisy_text: "текст" }],
+    items: [
+      { id: "/2/ok", issue_id: "bbbbbbbbbbbbbbbb", title: "Наред", issued: "1930-01-01", rights: CC0, description: "д" },
+      { id: "/2/late", title: "Късно", issued: "1960-01-01", rights: CC0 },
+      { id: "/2/nc", title: "НК", issued: "1930-01-01", rights: "http://creativecommons.org/licenses/by-nc-sa/4.0/" },
+      { id: "/2/signed", title: "Подписано", issued: "1930-01-01", rights: CC0, signed: true },
+    ],
+  };
+  assert.equal((await call("POST", "/admin/items", { body })).status, 401);
+  assert.equal((await call("POST", "/admin/items", { body, code: "wrong" })).status, 401);
+  const r = await call("POST", "/admin/items", { body, code: "admintoken" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.items, 1);
+  assert.deepEqual(r.body.rejected.map((x) => x.why).sort(),
+    ["not dated before 1956", "rights not CC0 or PDM", "signed by a named author"]);
+  // Re-import is safe and updates in place.
+  body.items[0].title = "Наред 2";
+  await call("POST", "/admin/items", { body, code: "admintoken" });
+  const row = env.DB.raw.prepare("SELECT title, status FROM items WHERE id = '/2/ok'").get();
+  assert.equal(row.title, "Наред 2");
+  assert.equal(row.status, "open");
+  assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM items").get().n, 3);
+  delete env.ADMIN_TOKEN;
+  assert.equal((await call("POST", "/admin/items", { body, code: "admintoken" })).status, 401);
 });
