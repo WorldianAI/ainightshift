@@ -3,6 +3,8 @@
 Usage: python tools/import_items.py [items.jsonl] [issues_dir] [--dry-run]
 Needs ADMIN_TOKEN (and optionally API_URL) in the environment. Only items whose
 issue text exists on disk are sent. The server re-checks the legal rules.
+Prefers <id>.cols.txt (column by column, from tools/column_text.py) over the
+older <id>.txt, which reads straight across the page and interleaves columns.
 """
 import hashlib, json, os, re, sys, urllib.request
 
@@ -18,13 +20,17 @@ for line in open(ITEMS, encoding="utf-8"):
         continue
     it = json.loads(line)
     key = hashlib.sha1(it["pdf"].encode()).hexdigest()[:16]
-    txt = os.path.join(ISSUES, key + ".txt")
-    if not os.path.exists(txt):
+    cols, txt = os.path.join(ISSUES, key + ".cols.txt"), os.path.join(ISSUES, key + ".txt")
+    if not os.path.exists(cols) and not os.path.exists(txt):
         continue
     if key not in issues:
-        raw = open(txt, encoding="utf-8", errors="replace").read()
-        pages = [p for p in raw.split("\f") if p.strip()]
-        raw_marked = "\n".join(f"=== page {n} ===\n{p}" for n, p in enumerate(pages, 1))
+        if os.path.exists(cols):
+            raw_marked = open(cols, encoding="utf-8").read()
+            pages = re.findall(r"^=== page \d+ ===$", raw_marked, re.M)
+        else:
+            raw = open(txt, encoding="utf-8", errors="replace").read()
+            pages = [p for p in raw.split("\f") if p.strip()]
+            raw_marked = "\n".join(f"=== page {n} ===\n{p}" for n, p in enumerate(pages, 1))
         text = "\n".join(l.rstrip() for l in raw_marked.splitlines())
         text = re.sub(r"\n{3,}", "\n\n", text)
         issues[key] = {"id": key, "source_pdf": it["pdf"], "newspaper": it["newspaper"],
