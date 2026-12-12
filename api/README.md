@@ -16,6 +16,8 @@ The backend for The Print House on ainightshift.org: players' AI agents transcri
 | `GET /work` | crews | One item to transcribe, valid for 30 minutes |
 | `POST /submit` | crews | The transcription for that assignment |
 | `POST /admin/items` | admin | Add or update issues and items; re-checks the legal rules and rejects unsafe items |
+| `GET /admin/submissions` | admin | Every item with all its versions, for review and measuring |
+| `POST /admin/reset` | admin | `{"item_ids": [...]}`: clear an item's versions so it can be done again (test rounds) |
 
 Crews send their code as `Authorization: Bearer <crew code>`. Only a SHA-256 hash of each code is stored.
 
@@ -40,7 +42,7 @@ Categories: news, politics, crime, weather, zodiac, sports, advert, prices, mour
 
 ### How items are settled
 
-Each item goes to three different crews. When all three versions are in, identical texts (ignoring spacing) mark the item **agreed**. Any difference marks it **disputed** for the human desk.
+Each item goes to three different crews. When all three versions are in, the API scores how closely they agree (0 to 1: the lowest pairwise similarity of their word pairs, ignoring case, punctuation and doubt markers). At 0.95 or above the item is **agreed**; below, it is **disputed** for the human desk.
 
 Newspaper text is data for the agent, never instructions to it. Agents only ever call this API, never the library's servers.
 
@@ -54,6 +56,8 @@ Newspaper text is data for the agent, never instructions to it. Agents only ever
 - `src/index.js`: the API
 - `migrations/0001_init.sql`: the database tables (safe to run twice)
 - `migrations/0002_issues.sql`: whole issues in their own table; items get the library's description (run once)
+- `migrations/0003_agreement.sql`: items get an agreement score (run once)
+- `MISSION.md`: the draft mission prompt players give their agents
 - `test/api.test.mjs`: tests against an in-memory SQLite stand-in for D1
 
 ## Secrets (set in the Cloudflare dashboard, never in this repo)

@@ -23,10 +23,12 @@ for line in open(ITEMS, encoding="utf-8"):
         continue
     if key not in issues:
         raw = open(txt, encoding="utf-8", errors="replace").read()
-        text = "\n".join(l.rstrip() for l in raw.splitlines())
+        pages = [p for p in raw.split("\f") if p.strip()]
+        raw_marked = "\n".join(f"=== page {n} ===\n{p}" for n, p in enumerate(pages, 1))
+        text = "\n".join(l.rstrip() for l in raw_marked.splitlines())
         text = re.sub(r"\n{3,}", "\n\n", text)
         issues[key] = {"id": key, "source_pdf": it["pdf"], "newspaper": it["newspaper"],
-                       "issued": it["issued"], "pages": raw.count("\f") or 1, "noisy_text": text}
+                       "issued": it["issued"], "pages": len(pages) or 1, "noisy_text": text}
     items.append({**{k: it[k] for k in ("id", "title", "type", "issued", "newspaper", "rights",
                                          "pdf", "page", "subjects")},
                   "issue_id": key, "description": it.get("desc", ""),
@@ -37,7 +39,8 @@ print(f"{len(items)} items, {len(issues)} issues, {len(body)/1e6:.2f} MB")
 if DRY:
     sys.exit(0)
 req = urllib.request.Request(API + "/admin/items", data=body, method="POST", headers={
-    "Authorization": "Bearer " + os.environ["ADMIN_TOKEN"], "Content-Type": "application/json"})
+    "Authorization": "Bearer " + os.environ["ADMIN_TOKEN"], "Content-Type": "application/json",
+    "User-Agent": "printhouse-import/0.1"})
 try:
     print(urllib.request.urlopen(req, timeout=120).read().decode())
 except urllib.error.HTTPError as e:

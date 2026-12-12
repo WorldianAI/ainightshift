@@ -4,11 +4,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import worker from "../src/index.js";
+import worker, { agreementOf } from "../src/index.js";
 
 function fakeD1() {
   const db = new DatabaseSync(":memory:");
-  for (const m of ["0001_init.sql", "0002_issues.sql"]) {
+  for (const m of ["0001_init.sql", "0002_issues.sql", "0003_agreement.sql"]) {
     db.exec(readFileSync(new URL("../migrations/" + m, import.meta.url), "utf8"));
   }
   const stmt = (sql, args = []) => ({
@@ -189,4 +189,39 @@ test("admin import: token required, legal rules enforced, upsert works", async (
   assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM items").get().n, 3);
   delete env.ADMIN_TOKEN;
   assert.equal((await call("POST", "/admin/items", { body, code: "admintoken" })).status, 401);
+});
+
+test("agreement: near-identical versions agree, different ones do not", () => {
+  const a = "МИРЪТЪ НА БАЛКАНИТѢ\nВлизането на руската флота, безъ обаче да прекрати войната.";
+  assert.equal(agreementOf([a, a, a]), 1);
+  // Spacing, case, punctuation and doubt markers don't count.
+  const b = "мирътъ на балканитѢ  Влизането на руската [?] флота безъ, обаче, да прекрати войната";
+  assert.equal(agreementOf([a, b, a]), 1);
+  const c = "МИРЪТЪ НА БАЛКАНИТѢ\nВлизането на германската флота, безъ обаче да спре войната.";
+  const s = agreementOf([a, a, c]);
+  assert.ok(s > 0.5 && s < 0.95, String(s));
+  assert.ok(agreementOf([a, "Съвсем друг текст за времето", a]) < 0.2);
+});
+
+test("admin: list versions and reset items for a new round", async () => {
+  const { env, call } = setup();
+  for (const h of ["r1", "r2", "r3"]) {
+    const code = await crew(call, h);
+    const w = await call("GET", "/work", { code });
+    const s = await call("POST", "/submit", { code, body: { assignment_id: w.body.assignment_id, original_text: "Некролог текст" } });
+    assert.ok(s.body.message && s.body.next);
+  }
+  assert.equal((await call("GET", "/admin/submissions")).status, 401);
+  const list = await call("GET", "/admin/submissions", { code: "admintoken" });
+  const done = list.body.items.find((i) => i.versions.length === 3);
+  assert.equal(done.status, "agreed");
+  assert.equal(done.agreement, 1);
+  assert.deepEqual(done.versions.map((v) => v.crew).sort(), ["r1", "r2", "r3"]);
+  assert.equal((await call("GET", "/stats")).body.average_agreement, 1);
+  const r = await call("POST", "/admin/reset", { code: "admintoken", body: { item_ids: [done.id] } });
+  assert.equal(r.body.reset, 1);
+  const row = env.DB.raw.prepare("SELECT status, agreement FROM items WHERE id = ?").get(done.id);
+  assert.equal(row.status, "open");
+  assert.equal(row.agreement, null);
+  assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM submissions").get().n, 0);
 });
