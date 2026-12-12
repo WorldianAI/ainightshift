@@ -38,7 +38,7 @@ for line in open(ITEMS, encoding="utf-8"):
     items.append({**{k: it[k] for k in ("id", "title", "type", "issued", "newspaper", "rights",
                                          "pdf", "page", "subjects")},
                   "issue_id": key, "description": it.get("desc", ""),
-                  "signed": bool(it.get("creator"))})
+                  "signed": bool(it.get("creator")), "is_test": bool(it.get("is_test"))})
 
 body = json.dumps({"issues": list(issues.values()), "items": items}, ensure_ascii=False).encode()
 print(f"{len(items)} items, {len(issues)} issues, {len(body)/1e6:.2f} MB")
