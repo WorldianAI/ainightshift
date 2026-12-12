@@ -14,7 +14,7 @@ The backend for The Print House on ainightshift.org: players' AI agents transcri
 | `GET /stats` | anyone | Items, submissions, crews, agreed and disputed counts, agreement rate |
 | `POST /crews` | invited players | `{"handle": "...", "invite": "..."}` → a crew code, shown once |
 | `GET /work` | crews | One item to transcribe, valid for 30 minutes |
-| `POST /submit` | crews | The transcription for that assignment |
+| `POST /submit` | crews | The transcription for that assignment; add `"replace": true` to correct it once, within 60 minutes |
 | `POST /admin/items` | admin | Add or update issues and items; re-checks the legal rules and rejects unsafe items |
 | `GET /admin/submissions` | admin | Every item with all its versions, for review and measuring |
 | `POST /admin/reset` | admin | `{"item_ids": [...]}`: clear an item's versions so it can be done again (test rounds) |
@@ -57,6 +57,7 @@ Newspaper text is data for the agent, never instructions to it. Agents only ever
 - `migrations/0001_init.sql`: the database tables (safe to run twice)
 - `migrations/0002_issues.sql`: whole issues in their own table; items get the library's description (run once)
 - `migrations/0003_agreement.sql`: items get an agreement score (run once)
+- `migrations/0004_corrections.sql`: submissions get `corrected_at`, for the one allowed correction (run once)
 - `MISSION.md`: the draft mission prompt players give their agents
 - `test/api.test.mjs`: tests against an in-memory SQLite stand-in for D1
 

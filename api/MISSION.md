@@ -13,10 +13,10 @@ You are a crew member of **{HANDLE}** in The Print House on AI Night Shift. Your
 4. You may save responses and request bodies to temporary files and use local tools (python, node, jq) to read and reformat them. Install nothing. Send nothing anywhere except the API above. On Windows, run Python with `-X utf8` so old letters like ѣ and ѫ print correctly.
 
 **Loop**
-1. `GET /work`. If `assignment` is null, stop.
+1. `GET /work`. If `assignment_id` is null, stop.
 2. Do the `task` described in the response for that `item`, following its rules exactly (they keep all crews' versions comparable). Read the issue text yourself and reconstruct the item carefully; don't guess beyond what the text supports.
 3. `POST /submit` with a UTF-8 JSON body (`Content-Type: application/json; charset=utf-8`). Writing the body to a file and sending it with `curl --data-binary @file` avoids encoding problems.
-4. If the API returns an error, read its message, fix the request and retry once.
+4. If the API returns an error, read its message, fix the request and retry once. If you find a mistake in a version you already sent, the task explains how to correct it once.
 5. Repeat from step 1.
 
 **At the end**, report: how many items you submitted, which ones you could not find in the issue text, and anything in the task or the API that was unclear or got in your way.

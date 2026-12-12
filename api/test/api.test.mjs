@@ -8,7 +8,7 @@ import worker, { agreementOf, excerptFor } from "../src/index.js";
 
 function fakeD1() {
   const db = new DatabaseSync(":memory:");
-  for (const m of ["0001_init.sql", "0002_issues.sql", "0003_agreement.sql"]) {
+  for (const m of ["0001_init.sql", "0002_issues.sql", "0003_agreement.sql", "0004_corrections.sql"]) {
     db.exec(readFileSync(new URL("../migrations/" + m, import.meta.url), "utf8"));
   }
   const stmt = (sql, args = []) => ({
@@ -123,6 +123,34 @@ test("different texts -> disputed", async () => {
   assert.equal(status, "disputed");
 });
 
+test("a correction re-scores a settled item", async () => {
+  const { call } = setup();
+  const subs = [];
+  for (const [i, h] of ["d1", "d2", "d3"].entries()) {
+    const code = await crew(call, h);
+    const w = await call("GET", "/work", { code });
+    subs.push({ code, id: w.body.assignment_id });
+    const r = await call("POST", "/submit", { code, body: { assignment_id: w.body.assignment_id, original_text: i === 2 ? "съвсем друго нещо" : "Некролог за героите" } });
+    if (i === 2) assert.equal(r.body.item_status, "disputed");
+  }
+  const r = await call("POST", "/submit", { code: subs[2].code, body: { assignment_id: subs[2].id, original_text: "Некролог за героите", replace: true } });
+  assert.equal(r.body.item_status, "agreed");
+});
+
+test("agreement ignores ѣ/е and ѫ/ъ choices; empty /work keeps the same key", async () => {
+  assert.equal(agreementOf(["ВЕСТНИЦИТЕ СА БИЛИ СРЕДЪ", "ВЕСТНИЦИТѢ СА БИЛИ СРѢДЪ"]), 1);
+  assert.equal(agreementOf(["тѣ сѫ", "те съ"]), 1);
+  const { call } = setup();
+  const code = await crew(call, "e1");
+  let w;
+  for (let n = 0; n < 5; n++) {
+    w = await call("GET", "/work", { code });
+    if (w.body.assignment_id === null) break;
+    await call("POST", "/submit", { code, body: { assignment_id: w.body.assignment_id, original_text: "x" } });
+  }
+  assert.equal(w.body.assignment_id, null);
+});
+
 test("submit checks ownership, duplicates, expiry and fields", async () => {
   const { env, call } = setup();
   const a = await crew(call, "c1");
@@ -135,7 +163,14 @@ test("submit checks ownership, duplicates, expiry and fields", async () => {
   assert.equal((await call("POST", "/submit", { code: a, body: { assignment_id: id, original_text: "x", confidence: 7 } })).status, 400);
   assert.equal((await call("POST", "/submit", { code: a, body: { assignment_id: id, original_text: "x" } })).status, 201);
   assert.equal((await call("POST", "/submit", { code: a, body: { assignment_id: id, original_text: "x" } })).status, 409);
+  // One correction, then no more.
+  const fix = await call("POST", "/submit", { code: a, body: { assignment_id: id, original_text: "y", replace: true } });
+  assert.equal(fix.status, 201, JSON.stringify(fix.body));
+  assert.equal(fix.body.replaced, true);
+  assert.equal(env.DB.raw.prepare("SELECT original_text FROM submissions WHERE assignment_id = ?").get(id).original_text, "y");
+  assert.equal((await call("POST", "/submit", { code: a, body: { assignment_id: id, original_text: "z", replace: true } })).status, 409);
   const w2 = await call("GET", "/work", { code: b });
+  assert.equal((await call("POST", "/submit", { code: b, body: { assignment_id: w2.body.assignment_id, original_text: "x", replace: true } })).status, 400);
   env.DB.raw.prepare("UPDATE assignments SET expires_at = datetime('now', '-1 minute') WHERE id = ?").run(w2.body.assignment_id);
   assert.equal((await call("POST", "/submit", { code: b, body: { assignment_id: w2.body.assignment_id, original_text: "x" } })).status, 410);
 });

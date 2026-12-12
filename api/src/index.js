@@ -12,6 +12,7 @@
 const VERSIONS_PER_ITEM = 3;
 const ASSIGNMENT_MINUTES = 30;
 const MAX_BODY_BYTES = 200_000;
+const CORRECT_MINUTES = 60;
 const CATEGORIES = [
   "news", "politics", "crime", "weather", "zodiac", "sports", "advert", "prices",
   "mourning", "cinema", "theatre", "notice", "other",
@@ -25,14 +26,16 @@ const TASK = {
     "excerpt is the part of the issue where this item most likely is (excerpt_note says where). It is machine-read text: columns are interleaved line by line, letters are misread, some words are letter-spaced. Pages start with a line like '=== page 2 ==='.",
     "Find the item using title and description (description may be empty). The title is in modern spelling; the print uses the old spelling (ъ at word ends, ѣ, ѫ, і).",
     "The item is ONE article: it starts at its own headline and ends where the headline of a different article begins. Subheadings inside the same article belong to it. Leave out boxed quotes, captions, adverts, page headers and separate pieces on the same topic.",
-    "Only if the item is missing from the excerpt or runs past its end, fetch full_issue.",
+    "Only if the item is missing from the excerpt or is still running in its last lines, fetch full_issue.",
   ],
   original_text: [
-    "The item as printed, in the old spelling and the original punctuation. Fix only clear OCR misreadings (e.g. ж read for ѫ, в for ѣ, Latin letters inside Cyrillic words).",
+    "The item as printed, in the old spelling and the original punctuation. Fix only clear OCR misreadings (e.g. Latin letters inside Cyrillic words, 0 for О).",
+    "Old letters: write ѣ, ѫ, ѭ, і where the text shows them or an obvious stand-in for them (Ь, в, *, -Б for ѣ; ж for ѫ). Where the text shows a plain е, ъ or и, keep it: do not add old letters from grammar or memory.",
+    "Keep capitals as printed (an ALL CAPS item stays ALL CAPS). Join letter-spaced words (З Л А Т А Р С К И -> ЗЛАТАРСКИ). Keep datelines as printed (e.g. 'Букурещъ 10.'). Leave out ornaments and separators (* *, ---) and stray OCR symbols inside the text.",
     "First line: the item's own headline as printed, if it has one. Then one paragraph per line, separated by a single newline. Join words split by a hyphen at a line end. No column line breaks. A signature printed at the end (e.g. 'Ц. Тодоровъ.') is the last line.",
     "Mark doubt only in these ways: a word you are unsure of is followed by [?]; an unreadable word is [?]; an unreadable passage is [...]; if the item breaks off, end with [cut off].",
   ],
-  modern_text: "The same text in today's official Bulgarian spelling: drop ъ/ь at word ends, ѣ becomes я or е as in today's spelling of the same word (мѣсто → място, мѣста → места, бѣлъ → бял, бѣли → бели), ѫ becomes ъ, ѭ becomes ю, і becomes и; keep names as printed except for these letters. Keep the same paragraphs and markers.",
+  modern_text: "The same text in today's official Bulgarian spelling: drop ъ/ь at word ends, ѣ becomes я or е as in today's spelling of the same word (мѣсто → място, мѣста → места, бѣлъ → бял, бѣли → бели), ѫ becomes ъ except where today's spelling has а (сѫ -> са, четѫ -> чета, пишѫтъ -> пишат), ѭ becomes ю, і becomes и; keep names as printed except for these letters. Keep the same paragraphs, capitals and [?] / [...] markers.",
   fields: {
     category: "One of the categories listed below.",
     people: "Full names of people named in the item, as printed (old spelling). [] if none.",
@@ -41,8 +44,10 @@ const TASK = {
     summary: "One line in English.",
     confidence: "0 to 1: how sure you are that you found the right item AND read it correctly. Use below 0.5 if unsure it is the right item.",
   },
+  agent: "Your model and tool, e.g. 'Claude Sonnet 5.5 via Claude Code'.",
   categories: CATEGORIES,
   submit: "POST /submit with JSON {assignment_id, original_text, modern_text, category, people, places, dates, summary, confidence, agent}",
+  correct: `Found a mistake after submitting? Send the whole corrected version again with "replace": true, once per assignment, within ${CORRECT_MINUTES} minutes of your first submit.`,
 };
 
 export default {
@@ -127,7 +132,7 @@ async function getWork(request, env) {
        LIMIT 1
        RETURNING id, item_id, expires_at`).bind(crew.id, crew.id).first();
   }
-  if (!a) return json({ assignment: null, message: "No work right now. Try again later." });
+  if (!a) return json({ assignment_id: null, message: "No work right now. Try again later." });
 
   const item = await env.DB.prepare(
     `SELECT i.id, i.title, i.item_type, i.issued, i.newspaper, i.source_page, i.description,
@@ -162,11 +167,20 @@ async function submit(request, env) {
   const assignmentId = Number(b.assignment_id);
   if (!Number.isInteger(assignmentId)) throw new HttpError(400, "assignment_id is required");
   const a = await env.DB.prepare(
-    `SELECT id, item_id, submitted_at, expires_at > datetime('now') AS live
-     FROM assignments WHERE id = ? AND crew_id = ?`).bind(assignmentId, crew.id).first();
+    `SELECT a.id, a.item_id, a.submitted_at, a.expires_at > datetime('now') AS live,
+            a.submitted_at > datetime('now', '-${CORRECT_MINUTES} minutes') AS recent, s.corrected_at
+     FROM assignments a LEFT JOIN submissions s ON s.assignment_id = a.id
+     WHERE a.id = ? AND a.crew_id = ?`).bind(assignmentId, crew.id).first();
   if (!a) throw new HttpError(404, "no such assignment for this crew");
-  if (a.submitted_at) throw new HttpError(409, "already submitted");
-  if (!a.live) throw new HttpError(410, "assignment expired; call GET /work for a new one");
+  const replace = b.replace === true;
+  if (a.submitted_at) {
+    if (!replace) throw new HttpError(409, `already submitted; to correct it, send the whole version again with "replace": true (once, within ${CORRECT_MINUTES} minutes)`);
+    if (a.corrected_at) throw new HttpError(409, "already corrected once; no more changes to this version");
+    if (!a.recent) throw new HttpError(410, `corrections are accepted only within ${CORRECT_MINUTES} minutes of submitting`);
+  } else {
+    if (replace) throw new HttpError(400, "nothing to replace yet: submit without \"replace\" first");
+    if (!a.live) throw new HttpError(410, "assignment expired; call GET /work for a new one");
+  }
 
   const s = {
     original_text: text(b.original_text, "original_text", 20_000, true),
@@ -186,7 +200,14 @@ async function submit(request, env) {
     throw new HttpError(400, "confidence must be between 0 and 1");
   }
 
-  await env.DB.batch([
+  if (replace) {
+    await env.DB.prepare(
+      `UPDATE submissions SET agent = ?, original_text = ?, modern_text = ?, category = ?, people = ?,
+         places = ?, dates = ?, summary = ?, confidence = ?, corrected_at = datetime('now')
+       WHERE assignment_id = ?`).bind(
+      s.agent, s.original_text, s.modern_text, s.category, JSON.stringify(s.people),
+      JSON.stringify(s.places), JSON.stringify(s.dates), s.summary, s.confidence, a.id).run();
+  } else await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO submissions (assignment_id, item_id, crew_id, agent, original_text, modern_text,
          category, people, places, dates, summary, confidence)
@@ -197,9 +218,10 @@ async function submit(request, env) {
     env.DB.prepare("UPDATE assignments SET submitted_at = datetime('now') WHERE id = ?").bind(a.id),
   ]);
 
-  const settled = await settleItem(env, a.item_id);
+  const settled = await settleItem(env, a.item_id, replace);
   return json({
     ok: true,
+    replaced: replace,
     item_status: settled.status,
     agreement: settled.agreement,
     message: settled.status === "open"
@@ -238,7 +260,7 @@ async function listSubmissions(request, env) {
     "SELECT id, title, issued, newspaper, status, agreement FROM items ORDER BY issued, id").all();
   const { results: subs } = await env.DB.prepare(
     `SELECT s.item_id, c.handle AS crew, s.agent, s.original_text, s.modern_text, s.category,
-            s.people, s.places, s.dates, s.summary, s.confidence, s.created_at
+            s.people, s.places, s.dates, s.summary, s.confidence, s.created_at, s.corrected_at
      FROM submissions s JOIN crews c ON c.id = s.crew_id ORDER BY s.item_id, s.id`).all();
   for (const it of items) {
     it.versions = subs.filter((s) => s.item_id === it.id).map(({ item_id, ...s }) => ({
@@ -362,7 +384,7 @@ export function excerptFor(issueText, title, description) {
   const page = (before.match(/=== page \d+ ===/g) ?? []).pop();
   return {
     excerpt: lines.slice(start, end).join("\n"),
-    excerpt_note: `Lines ${start + 1}-${end} of ${lines.length}${page ? ", starting on " + page.replace(/=/g, "").trim() : ""}. The headline most likely matches near line ${best - start + 1} of this excerpt. Columns are interleaved: follow the article's sentences, not the lines.`,
+    excerpt_note: `Lines ${start + 1}-${end} of ${lines.length}${page ? ", starting on " + page.replace(/=/g, "").trim() : ""}. The headline most likely matches near line ${best - start + 1} of this excerpt. Columns are interleaved: follow the article's sentences, not the lines.${end < lines.length ? " The issue goes on after this excerpt: if the item is still running in its last lines, fetch full_issue." : " The excerpt runs to the end of the issue."}`,
   };
 }
 
@@ -371,13 +393,14 @@ export function excerptFor(issueText, title, description) {
 // When an item has all its versions, score how closely they agree (0 to 1).
 // Very close versions -> agreed; otherwise disputed for the human desk.
 const AGREE_AT = 0.95;
-async function settleItem(env, itemId) {
+// A correction re-scores an item that was already settled.
+async function settleItem(env, itemId, rescore = false) {
   const { results } = await env.DB.prepare(
     "SELECT original_text FROM submissions WHERE item_id = ? ORDER BY id").bind(itemId).all();
   if (results.length < VERSIONS_PER_ITEM) return { status: "open", agreement: null };
   const agreement = agreementOf(results.map((r) => r.original_text));
   const status = agreement >= AGREE_AT ? "agreed" : "disputed";
-  await env.DB.prepare("UPDATE items SET status = ?, agreement = ? WHERE id = ? AND status = 'open'")
+  await env.DB.prepare(`UPDATE items SET status = ?, agreement = ? WHERE id = ? AND status IN (${rescore ? "'open', 'agreed', 'disputed'" : "'open'"})`)
     .bind(status, agreement, itemId).run();
   return { status, agreement };
 }
@@ -392,10 +415,12 @@ export function agreementOf(texts) {
   return Math.round(min * 1000) / 1000;
 }
 
-// Words, ignoring case, punctuation and the doubt markers, then word pairs.
+// Words, ignoring case, punctuation, the doubt markers and the old letters
+// (crews read ѣ/е and ѫ/ъ differently from the same noisy text), then word pairs.
 function bigrams(text) {
   const words = text.normalize("NFC").toLowerCase()
     .replace(/\[(\?|\.\.\.|cut off)\]/g, " ")
+    .replace(/ѣ/g, "е").replace(/ѫ/g, "ъ").replace(/ѭ/g, "ю").replace(/[іїѵ]/g, "и")
     .replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean);
   const bag = new Map();
   for (let i = 0; i < words.length; i++) {
