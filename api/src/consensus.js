@@ -42,6 +42,11 @@ function tokens(text) {
   return { toks, ks };
 }
 
+// A reading as one line: paragraph breaks as ¶, split hyphens joined again.
+function show(words) {
+  return words.join(" ").replace(/ ?\n ?/g, " ¶ ").replace(/(\p{L})- (?=\p{L})/gu, "$1-").trim();
+}
+
 // Matched index pairs of a and b (a longest common subsequence), or null if
 // the two need more than MAX_EDITS insertions and deletions.
 function matches(a, b) {
@@ -150,10 +155,10 @@ export function consensusOf(texts) {
         exact.filter((e) => e === readings[p].join(" ")).length ? i : p), best[0]);
       out.push(...readings[pick]);
       for (const i of [pivot, ...others]) if (!best.includes(i)) {
-        outvoted.push({ version: i, yours: readings[i].join(" ").replace(/ ?\n ?/g, " ¶ ").trim(), majority: readings[pick].join(" ").replace(/ ?\n ?/g, " ¶ ").trim() });
+        outvoted.push({ version: i, yours: show(readings[i]), majority: show(readings[pick]) });
       }
     } else {
-      conflicts.push(texts.map((_, i) => readings[i].join(" ").replace(/ ?\n ?/g, " ¶ ")));
+      conflicts.push(texts.map((_, i) => show(readings[i])));
       out.push("[CONFLICT:", ...P.slice(a, b), "]");
     }
     pos = b;
