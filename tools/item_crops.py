@@ -1,55 +1,100 @@
-"""Render image crops of an item's columns from the issue PDF (test helper for round 6).
+"""Render page images of an item's columns from the issue PDF, for crews to read.
 
-Usage: python -X utf8 -W ignore tools/item_crops.py data/round5b.json data/crops
-For each item it finds the PDF text blocks whose words mostly occur in a known
-text of the item (here the round-5 merged text), and renders, per page, the area
-around those blocks (plus room for the headline above and a few lines below) at 2x (about 144 dpi).
-Pages with only a stray match (under 15 known words) are skipped.
-Test only: real items would need a locator that does not depend on a transcript.
+Usage: python -X utf8 -W ignore tools/item_crops.py [items.jsonl] [outdir]
+       (defaults: data/sample_items.jsonl, data/crops; only items whose PDF is in data/issues)
+
+No transcript needed. The item is located like the API's excerpt: the PDF text
+block whose words best match the title (and a little the description) is taken
+as the headline. From there the crops cover whole columns: the headline's column
+and the next one, each from the top of the headline's band (below the page
+header) to the bottom of the page, cut
+into tiles of at most TILE points high (with a small overlap) and rendered at 2x
+(about 144 dpi), which crews read well. Files: <issued>_p<page>_c<col>_<part>.png.
 Needs PyMuPDF.
 """
 import hashlib, json, os, re, sys, unicodedata
 import pymupdf
 
-FOLD = str.maketrans("ѣѫѭіїѵ", "еъюиии")
+TILE, OVERLAP, COLS = 620, 30, 2
 
 
-def words(t):
-    t = unicodedata.normalize("NFC", t).lower().translate(FOLD)
-    return [w for w in re.findall(r"\w+", t) if len(w) >= 4]
+def fold(t):
+    t = unicodedata.normalize("NFC", t).lower()
+    t = re.sub(r"(?<=\b\w) (?=\w\b)", "", t)            # letter-spaced words
+    t = t.translate(str.maketrans("ѣѫѭіїѵѳ", "еъюиииф"))
+    return re.sub(r"[ъь](?=\W|$)", "", t)
 
 
-def main(listing, outdir):
-    data = json.load(open(listing, encoding="utf-8"))
-    meta = {json.loads(l)["id"]: json.loads(l) for l in open("data/sample_items.jsonl", encoding="utf-8") if l.strip()}
-    index = []
-    for it in data["items"]:
-        m = meta.get(it["id"])
-        if not m or not it.get("consensus_text"):
-            continue
-        key = hashlib.sha1(m["pdf"].encode()).hexdigest()[:16]
-        doc = pymupdf.open(f"data/issues/{key}.pdf")
-        known = set(words(it["consensus_text"].replace("⟦", " ").replace("⟧", " ")))
-        groups = {}
-        for pno, page in enumerate(doc):
-            blocks = [b for b in page.get_text("blocks") if b[6] == 0]
-            for b in blocks:
-                w = words(b[4])
-                if len(w) < 2 or sum(x in known for x in w) / len(w) < 0.6:
-                    continue
-                g = groups.setdefault(pno, [b[0], b[1], b[2], b[3], 0])
-                g[:] = [min(g[0], b[0]), min(g[1], b[1]), max(g[2], b[2]), max(g[3], b[3]), g[4] + len(w)]
-        files = []
-        for pno, (x0, y0, x1, y1, n) in sorted(groups.items()):
-            if n < 15:
+def stems(t):
+    return {w[:5] for w in re.findall(r"\w+", fold(t)) if len(w) >= 4}
+
+
+def locate(doc, title, desc):
+    t, d = stems(title), stems(desc or "") - stems(title)
+    best = (0, None, None)
+    for pno, page in enumerate(doc):
+        blocks = [b for b in page.get_text("blocks") if b[6] == 0 and b[4].strip()]
+        body = sorted(b[2] - b[0] for b in blocks if b[4].count("\n") >= 3) or [page.rect.width]
+        for b in blocks:
+            if b[2] - b[0] > 2.5 * body[len(body) // 2]:   # page-wide lines: mastheads, contents lists
                 continue
-            page = doc[pno]
-            clip = pymupdf.Rect(x0 - 8, y0 - 90, x1 + 8, y1 + 60) & page.rect
-            name = f"{it['issued']}_page{pno + 1}.png"
+            words = {w[:5] for w in re.findall(r"\w+", fold(b[4]))}
+            score = 3 * len(t & words) + len(d & words) - (len(b[4]) > 400)  # short blocks look like headlines
+            if score > best[0]:
+                best = (score, pno, b)
+    return best[1], best[2]
+
+
+def crops(doc, pno, head, prefix, outdir):
+    page = doc[pno]
+    blocks = [b for b in page.get_text("blocks") if b[6] == 0 and b[4].strip()]
+    body = sorted(b[2] - b[0] for b in blocks if b[4].count("\n") >= 3) or [page.rect.width]
+    width, left = body[len(body) // 2], min(b[0] for b in blocks)
+    first = max(0, round((head[0] - left) / width))
+    # Start at the top of the headline's band: just below the nearest page-wide line
+    # above it (page header, masthead), since a garbled headline may match lower down.
+    wide = [b[3] for b in blocks if b[2] - b[0] > 2.5 * width and b[3] <= head[1] + 1]
+    band_top = max(wide, default=0)
+    files = []
+    for c in range(first, first + COLS):
+        x0 = left + c * width - 6
+        if x0 >= page.rect.width - 20:
+            break
+        x1 = min(page.rect.width, x0 + width + 12)
+        inside = [b for b in blocks if x0 - 10 <= b[0] < x1 - width / 2 and b[3] > band_top]
+        if not inside:
+            continue
+        top, bottom = band_top + 2, min(page.rect.height, max(b[3] for b in inside) + 10)
+        part, y = 1, top
+        while y < bottom - 20:
+            end = bottom if bottom - y < TILE + 80 else y + TILE   # no thin last tile
+            clip = pymupdf.Rect(x0, y, x1, end) & page.rect
+            name = f"{prefix}_p{pno + 1}_c{c + 1}_{part}.png"
             page.get_pixmap(matrix=pymupdf.Matrix(2, 2), clip=clip).save(os.path.join(outdir, name))
             files.append(name)
-        index.append({"title": it["title"], "issued": it["issued"], "newspaper": it["newspaper"], "files": files})
-        print(it["issued"], it["title"][:30], files)
+            part, y = part + 1, end - OVERLAP if end < bottom else bottom
+    return files
+
+
+def main(items="data/sample_items.jsonl", outdir="data/crops"):
+    os.makedirs(outdir, exist_ok=True)
+    index = []
+    for line in open(items, encoding="utf-8"):
+        if not line.strip():
+            continue
+        it = json.loads(line)
+        path = f"data/issues/{hashlib.sha1(it['pdf'].encode()).hexdigest()[:16]}.pdf"
+        if not os.path.exists(path):
+            continue
+        doc = pymupdf.open(path)
+        pno, head = locate(doc, it["title"], it.get("desc", ""))
+        if head is None:
+            print("not located:", it["title"])
+            continue
+        files = crops(doc, pno, head, it["issued"], outdir)
+        index.append({"title": it["title"], "issued": it["issued"], "page": pno + 1,
+                      "headline_block": " ".join(head[4].split())[:80], "files": files})
+        print(it["issued"], it["title"][:30], "| page", pno + 1, "|", index[-1]["headline_block"][:50], "|", len(files), "tiles")
     json.dump(index, open(os.path.join(outdir, "index.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
