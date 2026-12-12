@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Print House editor desk</title>
+<!--
+  The editor desk for The Print House. Open this file in a browser (double-click it).
+  Paste the admin token: it stays in this tab's memory only and is sent only to the API below.
+  For each disputed item it shows the spots where all three crews read differently;
+  pick a reading (or type your own) and save. The item is then accepted.
+  Newspaper text is shown as plain text, never run as code.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#031413; --panel:#072120; --line:#12403C; --text:#E4F1EE; --dim:#8DB3AD; --soft:#B5D3CE; --teal:#4FD1C5; --gold:#E8B04B; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 "Space Mono", monospace; }
+  header { padding: 20px 24px 12px; border-bottom: 2px solid var(--line); }
+  h1 { font: 40px/1 VT323, monospace; margin: 0 0 4px; color: var(--teal); letter-spacing: 1px; }
+  h2 { font: 28px/1.1 VT323, monospace; margin: 0; color: var(--text); }
+  .sub { color: var(--dim); margin: 0; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 24px 60px; }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 18px; }
+  label { display: block; color: var(--dim); font-size: 13px; margin-bottom: 4px; }
+  input[type=text], input[type=password] { background: var(--panel); color: var(--text); border: 2px solid var(--line); padding: 8px 10px; font: inherit; min-width: 260px; }
+  input:focus { outline: none; border-color: var(--teal); }
+  button { background: var(--teal); color: var(--bg); border: 0; padding: 9px 16px; font: 700 14px "Space Mono", monospace; cursor: pointer; box-shadow: 3px 3px 0 var(--line); }
+  button.ghost { background: transparent; color: var(--teal); border: 2px solid var(--teal); box-shadow: none; }
+  button:disabled { opacity: .5; cursor: default; }
+  .item { background: var(--panel); border: 2px solid var(--line); padding: 16px 18px; margin: 0 0 16px; }
+  .meta { color: var(--dim); font-size: 13px; margin: 4px 0 10px; }
+  .tag { display: inline-block; padding: 1px 8px; font-size: 12px; font-weight: 700; margin-left: 8px; vertical-align: middle; }
+  .tag.agreed { background: var(--teal); color: var(--bg); }
+  .tag.disputed { background: var(--gold); color: var(--bg); }
+  .tag.open { background: var(--line); color: var(--soft); }
+  .spot { border-top: 1px dashed var(--line); padding: 12px 0 4px; }
+  .ctx { color: var(--soft); white-space: pre-wrap; word-break: break-word; }
+  .ctx mark { background: var(--gold); color: var(--bg); padding: 0 3px; }
+  .opt { display: flex; gap: 8px; align-items: baseline; margin: 6px 0; cursor: pointer; }
+  .opt .who { color: var(--dim); font-size: 12px; min-width: 90px; }
+  .opt .reading { white-space: pre-wrap; }
+  .opt input[type=text] { min-width: 0; flex: 1; padding: 4px 8px; }
+  details { margin-top: 10px; } summary { color: var(--teal); cursor: pointer; }
+  .full { white-space: pre-wrap; color: var(--soft); background: var(--bg); border: 1px solid var(--line); padding: 10px; margin-top: 8px; }
+  .msg { margin: 10px 0 0; color: var(--gold); } .ok { color: var(--teal); }
+  .empty { color: var(--dim); font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>EDITOR DESK</h1>
+  <p class="sub">The Print House · decide the spots where all three crews read differently</p>
+</header>
+<main>
+  <div class="bar">
+    <div><label for="api">API</label><input type="text" id="api" value="https://printhouse-api.ainightshift.workers.dev"></div>
+    <div><label for="token">Admin token (kept in this tab only)</label><input type="password" id="token" autocomplete="off"></div>
+    <button id="load">Load items</button>
+  </div>
+  <p id="status" class="msg"></p>
+  <div id="items"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === "class" ? (e.className = v) : (e[k] = v);
+  for (const k of kids) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return e;
+};
+const SPOT = /⟦[^⟧]*⟧/g;
+
+async function api(path, body) {
+  const r = await fetch($("api").value.replace(/\/+$/, "") + path, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: "Bearer " + $("token").value.trim(), ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "HTTP " + r.status);
+  return data;
+}
+
+async function load() {
+  $("status").textContent = "Loading…";
+  try {
+    const data = await api("/admin/submissions");
+    const box = $("items"); box.replaceChildren();
+    const order = { disputed: 0, agreed: 1, open: 2 };
+    const items = data.items.sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
+    for (const it of items) box.append(renderItem(it));
+    const spots = items.reduce((n, it) => n + ((it.consensus_text || "").match(SPOT) || []).length, 0);
+    $("status").textContent = `${items.length} items, ${spots} open spot(s). Read at ${data.read_at}.`;
+    $("status").className = "msg ok";
+  } catch (e) { $("status").textContent = "Could not load: " + e.message; $("status").className = "msg"; }
+}
+
+function renderItem(it) {
+  const card = el("section", { class: "item" });
+  card.append(el("h2", {}, it.title, el("span", { class: "tag " + it.status }, it.status)));
+  const d = it.consensus;
+  card.append(el("p", { class: "meta" },
+    `${it.newspaper || ""} · ${it.issued || ""} · score ${it.agreement ?? "–"} · ${it.versions.length} version(s)` +
+    (d ? ` · ${d.settled_by_majority} of ${d.regions} differences settled 2 of 3` : "") +
+    (d && d.resolved ? ` · decided by the editor ${d.resolved.at.slice(0, 16).replace("T", " ")}` : "")));
+  const msg = el("p", { class: "msg" });
+
+  if (!d) {
+    if (it.status === "agreed" || it.status === "disputed") {
+      const b = el("button", { class: "ghost" }, "Merge the versions");
+      b.onclick = async () => {
+        b.disabled = true;
+        try { await api("/admin/consensus", { item_id: it.id }); await load(); }
+        catch (e) { msg.textContent = e.message; b.disabled = false; }
+      };
+      card.append(b, msg);
+    } else card.append(el("p", { class: "empty" }, "Waiting for all crews."));
+    return card;
+  }
+
+  const text = it.consensus_text || "";
+  const parts = text.split(SPOT);
+  const spots = text.match(SPOT) || [];
+  const picks = [];
+  spots.forEach((_, i) => {
+    const spot = el("div", { class: "spot" });
+    const before = parts[i].slice(-160), after = parts[i + 1].slice(0, 160);
+    spot.append(el("div", { class: "ctx" }, (parts[i].length > 160 ? "…" : "") + before, el("mark", {}, ` spot ${i + 1} `), after + (parts[i + 1].length > 160 ? "…" : "")));
+    const name = `spot-${it.id}-${i}`;
+    const seen = new Map();
+    (d.conflicts[i] || []).forEach((reading, k) => {
+      const r = reading ?? "";
+      if (seen.has(r)) { seen.get(r).who.textContent += ", " + d.crews[k]; return; }
+      const radio = el("input", { type: "radio", name, value: r });
+      const who = el("span", { class: "who" }, d.crews[k] || "crew " + (k + 1));
+      seen.set(r, { who });
+      spot.append(el("label", { class: "opt" }, radio, who, r ? el("span", { class: "reading" }, r) : el("span", { class: "empty" }, "(nothing here)")));
+    });
+    const own = el("input", { type: "text", placeholder: "or type the correct reading" });
+    const ownRadio = el("input", { type: "radio", name, value: "__own__" });
+    own.onfocus = () => { ownRadio.checked = true; };
+    spot.append(el("label", { class: "opt" }, ownRadio, el("span", { class: "who" }, "editor"), own));
+    picks.push(() => {
+      const c = spot.querySelector(`input[name="${CSS.escape(name)}"]:checked`);
+      if (!c) return null;
+      return c.value === "__own__" ? own.value : c.value.replace(/ ¶ /g, "\n");
+    });
+    card.append(spot);
+  });
+
+  if (spots.length) {
+    const save = el("button", {}, `Save ${spots.length} decision(s) and accept`);
+    save.onclick = async () => {
+      const choices = picks.map((p) => p());
+      if (choices.some((c) => c === null)) { msg.textContent = "Choose a reading for every spot first."; return; }
+      save.disabled = true;
+      try { await api("/admin/resolve", { item_id: it.id, choices }); await load(); }
+      catch (e) { msg.textContent = "Not saved: " + e.message; save.disabled = false; }
+    };
+    card.append(el("div", { class: "spot" }, save), msg);
+  } else card.append(el("p", { class: "ok" }, "No open spots."));
+
+  card.append(el("details", {}, el("summary", {}, spots.length ? "Merged text (spots marked ⟦ ⟧)" : "Accepted text"), el("div", { class: "full" }, text)));
+  return card;
+}
+
+$("load").onclick = load;
+$("token").addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
+</script>
+</body>
+</html>

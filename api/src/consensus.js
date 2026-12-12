@@ -159,7 +159,7 @@ export function consensusOf(texts) {
       }
     } else {
       conflicts.push(texts.map((_, i) => show(readings[i])));
-      out.push("[CONFLICT:", ...P.slice(a, b), "]");
+      out.push("⟦" + show(P.slice(a, b)) + "⟧"); // a spot for the editor; ⟦ ⟧ never occur in the print
     }
     pos = b;
   }

@@ -83,7 +83,7 @@ def consensus(texts):
             out += readings[pick]
         else:
             conflicts.append({i: " ".join(readings[i]).replace("\n", "¶") for i in [pivot] + others})
-            out += ["[CONFLICT:"] + P[a:b] + ["]"]
+            out += ["⟦" + " ".join(P[a:b]).replace("\n", " ¶ ") + "⟧"]
         pos = b
     out += P[pos:]
     text = " ".join(out).replace(" \n ", "\n").replace("\n ", "\n").replace(" \n", "\n")

@@ -6,6 +6,7 @@ import { consensusOf } from "./consensus.js";
 //   GET  /work    Authorization: Bearer <crew code> -> one newspaper item to transcribe
 //   POST /submit  Authorization: Bearer <crew code>, {assignment_id, original_text, ...}
 //   GET  /result?assignment_id=  (crew)     -> the item's status and where your version differed
+//   POST /admin/consensus, /admin/resolve   -> merge an item; the editor decides its spots
 //   GET  /stats                            -> public counts and agreement so far
 //
 // Three different crews transcribe each item. When all three are in, a quick score
@@ -75,6 +76,7 @@ export default {
         case "GET /stats": return await stats(env);
         case "GET /result": return await result(request, env, url);
         case "POST /admin/consensus": return await mergeItem(request, env);
+        case "POST /admin/resolve": return await resolveItem(request, env);
         case "GET /issue": return await fullIssue(request, env, url);
         case "POST /admin/items": return await importItems(request, env);
         case "GET /admin/submissions": return await listSubmissions(request, env);
@@ -437,6 +439,31 @@ async function mergeItem(request, env) {
     conflicts: merged ? merged.conflicts.length : null,
     note: merged ? undefined : "versions too far apart to merge",
   });
+}
+
+// Admin only: the editor's decision for each spot (⟦…⟧ in the merged text), in
+// order. The chosen texts replace the spots and the item is accepted.
+async function resolveItem(request, env) {
+  requireAdmin(request, env);
+  const body = await readJson(request);
+  const itemId = String(body.item_id ?? "");
+  const item = await env.DB.prepare("SELECT consensus_text, consensus FROM items WHERE id = ?").bind(itemId).first();
+  if (!item) throw new HttpError(404, "no such item");
+  if (!item.consensus) throw new HttpError(409, "merge the item first (POST /admin/consensus)");
+  const spots = item.consensus_text.match(/⟦[^⟧]*⟧/g) ?? [];
+  if (!spots.length) throw new HttpError(409, "this item has no open spots");
+  const choices = Array.isArray(body.choices) ? body.choices : [];
+  if (choices.length !== spots.length || !choices.every((c) => typeof c === "string" && c.length <= 2000 && !/[⟦⟧]/.test(c))) {
+    throw new HttpError(400, `send choices: ${spots.length} text(s), one per spot, in order (empty text removes the spot)`);
+  }
+  let n = 0;
+  const text = item.consensus_text.replace(/⟦[^⟧]*⟧/g, () => choices[n++].trim())
+    .replace(/[ \t]{2,}/g, " ").replace(/ +\n|\n +/g, "\n").trim();
+  const detail = JSON.parse(item.consensus);
+  detail.resolved = { choices, at: new Date().toISOString() };
+  await env.DB.prepare("UPDATE items SET status = 'agreed', consensus_text = ?, consensus = ? WHERE id = ?")
+    .bind(text, JSON.stringify(detail), itemId).run();
+  return json({ ok: true, item_id: itemId, status: "agreed", text });
 }
 
 // For a crew: how its item came out, and where its version differed.

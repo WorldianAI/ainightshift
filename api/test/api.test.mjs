@@ -325,3 +325,33 @@ test("admin consensus sets the final status; /result shows a crew its difference
   const m2 = await admin({ item_id: subs[0].item });
   assert.equal(m2.body.status, "agreed");
 });
+
+test("editor resolves the spots: chosen texts replace them and the item is accepted", async () => {
+  const { env, call } = setup();
+  const texts = ["Некролог за героите на града Варна", "Некролог за героите на село Варна", "Некролог за героите въ полето Варна"];
+  let itemId;
+  for (const [i, h] of ["g1", "g2", "g3"].entries()) {
+    const code = await crew(call, h);
+    const w = await call("GET", "/work", { code });
+    itemId = w.body.item.id;
+    await call("POST", "/submit", { code, body: { assignment_id: w.body.assignment_id, original_text: texts[i] } });
+  }
+  const admin = async (path, body) => {
+    const r = await worker.fetch(new Request("https://api.test" + path, {
+      method: "POST", headers: { Authorization: "Bearer admintoken" }, body: JSON.stringify(body) }), env);
+    return { status: r.status, body: await r.json() };
+  };
+  assert.equal((await admin("/admin/resolve", { item_id: itemId, choices: ["x"] })).status, 409, "not merged yet");
+  const m = await admin("/admin/consensus", { item_id: itemId });
+  assert.equal(m.body.conflicts, 1);
+  assert.match(env.DB.raw.prepare("SELECT consensus_text FROM items WHERE id = ?").get(itemId).consensus_text, /⟦.+⟧/);
+  assert.equal((await admin("/admin/resolve", { item_id: itemId, choices: [] })).status, 400);
+  assert.equal((await admin("/admin/resolve", { item_id: itemId, choices: ["a ⟧ b"] })).status, 400);
+  const r = await admin("/admin/resolve", { item_id: itemId, choices: ["на града"] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.text, "Некролог за героите на града Варна");
+  const row = env.DB.raw.prepare("SELECT status, consensus FROM items WHERE id = ?").get(itemId);
+  assert.equal(row.status, "agreed");
+  assert.deepEqual(JSON.parse(row.consensus).resolved.choices, ["на града"]);
+  assert.equal((await admin("/admin/resolve", { item_id: itemId, choices: ["x"] })).status, 409, "nothing left to resolve");
+});
