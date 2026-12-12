@@ -5,10 +5,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import worker, { agreementOf, excerptFor } from "../src/index.js";
+import { consensusOf } from "../src/consensus.js";
 
 function fakeD1() {
   const db = new DatabaseSync(":memory:");
-  for (const m of ["0001_init.sql", "0002_issues.sql", "0003_agreement.sql", "0004_corrections.sql"]) {
+  for (const m of ["0001_init.sql", "0002_issues.sql", "0003_agreement.sql", "0004_corrections.sql", "0005_consensus.sql"]) {
     db.exec(readFileSync(new URL("../migrations/" + m, import.meta.url), "utf8"));
   }
   const stmt = (sql, args = []) => ({
@@ -275,4 +276,52 @@ test("excerpt: finds a modern-spelling title in old-spelling, letter-spaced text
   assert.match(e.excerpt, /Б а л к а н и т ѣ/);
   assert.match(e.excerpt_note, /page 2/);
   assert.equal(excerptFor("кратък текст", "Заглавие", "").excerpt, "кратък текст");
+});
+
+test("consensus: 2 of 3 decide, three-way splits are conflicts, old letters and hyphens fold", () => {
+  const c = consensusOf([
+    "КОИТО СА БИЛЕ ОБЩЕСТВОТО ГОЛѢМИ[?] ПРОТЕСТИ по-голѣма",
+    "КОИТО СИ[?] БИЛЕ ОБЩЕСТВОТО ГОЛЕМИ ПРОТЕСТИ по голѣма",
+    "КОИТО СѪ БИЛЕ ОБЩЕСТВОТО ТОЛѢМИ ПРОТЕСТИ по-голема",
+  ]);
+  assert.equal(c.conflicts.length, 1);
+  assert.deepEqual(c.conflicts[0].sort(), ["СА", "СИ[?]", "СѪ"].sort());
+  assert.match(c.text, /ГОЛ[ѢЕ]МИ/);
+  assert.match(c.text, /по-гол/);
+  assert.equal(c.outvoted.length, 1);
+  assert.equal(consensusOf(["а б в", "а б в", "а б в"]).conflicts.length, 0);
+});
+
+test("admin consensus sets the final status; /result shows a crew its differences", async () => {
+  const { env, call } = setup();
+  const texts = ["Некролог за героите на града", "Некролог за героите на града", "Некролог за героите на село"];
+  const subs = [];
+  for (const [i, h] of ["f1", "f2", "f3"].entries()) {
+    const code = await crew(call, h);
+    const w = await call("GET", "/work", { code });
+    subs.push({ code, id: w.body.assignment_id, item: w.body.item.id });
+    await call("POST", "/submit", { code, body: { assignment_id: w.body.assignment_id, original_text: texts[i] } });
+  }
+  const before = await call("GET", `/result?assignment_id=${subs[2].id}`, { code: subs[2].code });
+  assert.match(before.body.message, /not been merged/);
+  const admin = async (body) => {
+    const r = await worker.fetch(new Request("https://api.test/admin/consensus", {
+      method: "POST", headers: { Authorization: "Bearer admintoken" }, body: JSON.stringify(body) }), env);
+    return { status: r.status, body: await r.json() };
+  };
+  assert.equal((await worker.fetch(new Request("https://api.test/admin/consensus", { method: "POST", body: "{}" }), env)).status, 401);
+  const m = await admin({ item_id: subs[0].item });
+  assert.equal(m.status, 200, JSON.stringify(m.body));
+  assert.equal(m.body.conflicts, 0);
+  assert.equal(m.body.status, "disputed", "score below the floor keeps it disputed even with a majority everywhere");
+  const r = await call("GET", `/result?assignment_id=${subs[2].id}`, { code: subs[2].code });
+  assert.deepEqual(r.body.differences, [{ kind: "outvoted", yours: "село", majority: "града" }]);
+  const ok = await call("GET", `/result?assignment_id=${subs[0].id}`, { code: subs[0].code });
+  assert.equal(ok.body.differences.length, 0);
+  assert.equal((await call("GET", `/result?assignment_id=${subs[0].id}`, { code: subs[2].code })).status, 404);
+  // A correction re-scores the item and drops the old merge.
+  await call("POST", "/submit", { code: subs[2].code, body: { assignment_id: subs[2].id, original_text: texts[0], replace: true } });
+  assert.equal(env.DB.raw.prepare("SELECT consensus FROM items WHERE id = ?").get(subs[0].item).consensus, null);
+  const m2 = await admin({ item_id: subs[0].item });
+  assert.equal(m2.body.status, "agreed");
 });

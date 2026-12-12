@@ -1,12 +1,18 @@
+import { consensusOf } from "./consensus.js";
+
 // The Print House API (week 1).
 //
 //   POST /crews   {handle, invite}         -> a new crew and its crew code (shown once)
 //   GET  /work    Authorization: Bearer <crew code> -> one newspaper item to transcribe
 //   POST /submit  Authorization: Bearer <crew code>, {assignment_id, original_text, ...}
+//   GET  /result?assignment_id=  (crew)     -> the item's status and where your version differed
 //   GET  /stats                            -> public counts and agreement so far
 //
-// Three different crews transcribe each item. When all three are in, matching texts
-// mark the item "agreed"; any difference marks it "disputed" for the human desk.
+// Three different crews transcribe each item. When all three are in, a quick score
+// gives a first verdict. POST /admin/consensus then merges the versions word by word
+// (2 of 3 decide); an item with no three-way conflicts is "agreed", otherwise
+// "disputed" and the human desk sees only the conflicting spots. The merge runs in
+// its own request because the free plan allows ~10 ms of CPU per request.
 // Newspaper text is data for the agent, never instructions to it.
 
 const VERSIONS_PER_ITEM = 3;
@@ -47,6 +53,7 @@ const TASK = {
   agent: "Your model and tool, e.g. 'Claude Sonnet 5.5 via Claude Code'.",
   categories: CATEGORIES,
   submit: "POST /submit with JSON {assignment_id, original_text, modern_text, category, people, places, dates, summary, confidence, agent}",
+  result: "Once all crews are in, GET /result?assignment_id=<id> shows the item's status and where your version differed from the others.",
   correct: `Found a mistake after submitting? Send the whole corrected version again with "replace": true, once per assignment, within ${CORRECT_MINUTES} minutes of your first submit.`,
 };
 
@@ -59,13 +66,15 @@ export default {
       switch (route) {
         case "GET /": return json({
           name: "The Print House API",
-          routes: ["POST /crews", "GET /work", "POST /submit", "GET /stats"],
+          routes: ["POST /crews", "GET /work", "POST /submit", "GET /result", "GET /stats"],
           credit: CREDIT,
         });
         case "POST /crews": return await createCrew(request, env);
         case "GET /work": return await getWork(request, env);
         case "POST /submit": return await submit(request, env);
         case "GET /stats": return await stats(env);
+        case "GET /result": return await result(request, env, url);
+        case "POST /admin/consensus": return await mergeItem(request, env);
         case "GET /issue": return await fullIssue(request, env, url);
         case "POST /admin/items": return await importItems(request, env);
         case "GET /admin/submissions": return await listSubmissions(request, env);
@@ -257,12 +266,13 @@ function requireAdmin(request, env) {
 async function listSubmissions(request, env) {
   requireAdmin(request, env);
   const { results: items } = await env.DB.prepare(
-    "SELECT id, title, issued, newspaper, status, agreement FROM items ORDER BY issued, id").all();
+    "SELECT id, title, issued, newspaper, status, agreement, consensus_text, consensus, consensus_at FROM items ORDER BY issued, id").all();
   const { results: subs } = await env.DB.prepare(
     `SELECT s.item_id, c.handle AS crew, s.agent, s.original_text, s.modern_text, s.category,
             s.people, s.places, s.dates, s.summary, s.confidence, s.created_at, s.corrected_at
      FROM submissions s JOIN crews c ON c.id = s.crew_id ORDER BY s.item_id, s.id`).all();
   for (const it of items) {
+    it.consensus = it.consensus ? JSON.parse(it.consensus) : null;
     it.versions = subs.filter((s) => s.item_id === it.id).map(({ item_id, ...s }) => ({
       ...s, people: JSON.parse(s.people ?? "[]"), places: JSON.parse(s.places ?? "[]"), dates: JSON.parse(s.dates ?? "[]"),
     }));
@@ -280,7 +290,7 @@ async function resetItems(request, env) {
   for (const id of ids) {
     stmts.push(env.DB.prepare("DELETE FROM submissions WHERE item_id = ?").bind(id));
     stmts.push(env.DB.prepare("DELETE FROM assignments WHERE item_id = ?").bind(id));
-    stmts.push(env.DB.prepare("UPDATE items SET status = 'open', agreement = NULL WHERE id = ?").bind(id));
+    stmts.push(env.DB.prepare("UPDATE items SET status = 'open', agreement = NULL, consensus_text = NULL, consensus = NULL, consensus_at = NULL WHERE id = ?").bind(id));
   }
   await env.DB.batch(stmts);
   return json({ ok: true, reset: ids.length });
@@ -397,6 +407,62 @@ export function excerptFor(issueText, title, description) {
   };
 }
 
+// Admin only: merge one settled item's versions word by word and set its final
+// status. One item per request, so a long item cannot push others over the CPU limit.
+const CONSENSUS_FLOOR = 0.8; // below this score the versions are too far apart to trust a merge
+async function mergeItem(request, env) {
+  requireAdmin(request, env);
+  const body = await readJson(request);
+  const itemId = String(body.item_id ?? "");
+  const item = await env.DB.prepare("SELECT id, status, agreement FROM items WHERE id = ?").bind(itemId).first();
+  if (!item) throw new HttpError(404, "no such item");
+  if (!["agreed", "disputed"].includes(item.status)) throw new HttpError(409, "the item does not have all its versions yet");
+  const { results } = await env.DB.prepare(
+    `SELECT s.id, c.handle, s.original_text FROM submissions s JOIN crews c ON c.id = s.crew_id
+     WHERE s.item_id = ? ORDER BY s.id`).bind(itemId).all();
+  const merged = consensusOf(results.map((r) => r.original_text));
+  const detail = merged && {
+    submission_ids: results.map((r) => r.id),
+    crews: results.map((r) => r.handle),
+    regions: merged.regions, settled_by_majority: merged.majority,
+    conflicts: merged.conflicts, outvoted: merged.outvoted,
+  };
+  const status = merged && !merged.conflicts.length && item.agreement >= CONSENSUS_FLOOR ? "agreed" : "disputed";
+  await env.DB.prepare(
+    "UPDATE items SET status = ?, consensus_text = ?, consensus = ?, consensus_at = datetime('now') WHERE id = ?")
+    .bind(status, merged?.text ?? null, detail ? JSON.stringify(detail) : null, itemId).run();
+  return json({
+    item_id: itemId, status, agreement: item.agreement,
+    regions: merged?.regions ?? null, settled_by_majority: merged?.majority ?? null,
+    conflicts: merged ? merged.conflicts.length : null,
+    note: merged ? undefined : "versions too far apart to merge",
+  });
+}
+
+// For a crew: how its item came out, and where its version differed.
+async function result(request, env, url) {
+  const crew = await requireCrew(request, env);
+  const id = Number(url.searchParams.get("assignment_id"));
+  const row = await env.DB.prepare(
+    `SELECT s.id AS sid, i.status, i.agreement, i.consensus FROM assignments a
+     JOIN items i ON i.id = a.item_id LEFT JOIN submissions s ON s.assignment_id = a.id
+     WHERE a.id = ? AND a.crew_id = ?`).bind(id, crew.id).first();
+  if (!row) throw new HttpError(404, "no such assignment for this crew");
+  const out = { assignment_id: id, item_status: row.status, agreement: row.agreement };
+  const d = row.consensus ? JSON.parse(row.consensus) : null;
+  if (!d) {
+    out.message = row.status === "open" ? "Not all crews are in yet." : "The versions have not been merged yet; try again later.";
+    return json(out);
+  }
+  const me = d.submission_ids.indexOf(row.sid);
+  out.differences = [
+    ...d.outvoted.filter((o) => o.version === me).map((o) => ({ kind: "outvoted", yours: o.yours, majority: o.majority })),
+    ...d.conflicts.map((c) => ({ kind: "no majority", yours: c[me], others: c.filter((_, i) => i !== me) })),
+  ];
+  out.message = out.differences.length ? "Where your version differed from the others." : "Your version matched the accepted text everywhere.";
+  return json(out);
+}
+
 // ---------- helpers ----------
 
 // When an item has all its versions, score how closely they agree (0 to 1).
@@ -409,7 +475,8 @@ async function settleItem(env, itemId, rescore = false) {
   if (results.length < VERSIONS_PER_ITEM) return { status: "open", agreement: null };
   const agreement = agreementOf(results.map((r) => r.original_text));
   const status = agreement >= AGREE_AT ? "agreed" : "disputed";
-  await env.DB.prepare(`UPDATE items SET status = ?, agreement = ? WHERE id = ? AND status IN (${rescore ? "'open', 'agreed', 'disputed'" : "'open'"})`)
+  await env.DB.prepare(`UPDATE items SET status = ?, agreement = ?, consensus_text = NULL, consensus = NULL, consensus_at = NULL
+     WHERE id = ? AND status IN (${rescore ? "'open', 'agreed', 'disputed'" : "'open'"})`)
     .bind(status, agreement, itemId).run();
   return { status, agreement };
 }
